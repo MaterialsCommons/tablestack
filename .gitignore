@@ -3,7 +3,7 @@
 __pycache__/
 *_cache/
 tests/output/
-output/
 conf/
-.*.json
 uv.lock
+*~
+.*.json

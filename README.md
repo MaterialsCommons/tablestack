@@ -41,7 +41,7 @@ pip install "tablestack[excel]"   # with Excel support
 pip install "tablestack[excel] @ git+https://github.com/MaterialsCommons/tablestack.git"
 ```
 
-For a development setup, see [docs/installation.md](docs/installation.md#development-installation).
+For a development setup, see [docs/installation.md](https://github.com/MaterialsCommons/tablestack/blob/main/docs/installation.md#development-installation).
 
 
 Quick example
@@ -68,19 +68,19 @@ print(book["people"].lookup("Name", "Bob", "Age", mode="unique"))  # 33
 
 Documentation
 -------------
-The full documentation is in the [docs](docs/index.md) folder:
+The full documentation is in the [docs](https://github.com/MaterialsCommons/tablestack/blob/main/docs/index.md) folder:
 
-* [Installation](docs/installation.md) – uv, pip, optional extras and
+* [Installation](https://github.com/MaterialsCommons/tablestack/blob/main/docs/installation.md) – uv, pip, optional extras and
   development setup
-* [Getting started](docs/getting-started.md) – a short tour of the package
-* [Reading and writing](docs/reading-and-writing.md) – formats,
+* [Getting started](https://github.com/MaterialsCommons/tablestack/blob/main/docs/getting-started.md) – a short tour of the package
+* [Reading and writing](https://github.com/MaterialsCommons/tablestack/blob/main/docs/reading-and-writing.md) – formats,
   directories, sheet selection and type inference
-* [Data model](docs/data-model.md) – the `Table` and `Tables` classes
-* [API reference](docs/api-reference.md) – all public functions, classes
+* [Data model](https://github.com/MaterialsCommons/tablestack/blob/main/docs/data-model.md) – the `Table` and `Tables` classes
+* [API reference](https://github.com/MaterialsCommons/tablestack/blob/main/docs/api-reference.md) – all public functions, classes
   and methods
-* [Extending Tablestack](docs/extending.md) – adding new file formats
+* [Extending Tablestack](https://github.com/MaterialsCommons/tablestack/blob/main/docs/extending.md) – adding new file formats
 
 
 License
 -------
-See [LICENSE](LICENSE).
+See [LICENSE](https://github.com/MaterialsCommons/tablestack/blob/main/LICENSE).
