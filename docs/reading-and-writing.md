@@ -102,13 +102,36 @@ The table name is taken from the file name without extension
 
 **Excel**
 
-| Argument      | Default | Description |
-|---------------|---------|-------------|
-| `infer_types` | `True`  | Convert cell strings to native Python types. |
+| Argument               | Default | Description |
+|------------------------|---------|-------------|
+| `infer_types`          | `True`  | Convert cell strings to native Python types. |
+| `cellrange`            | `None`  | Only read cells within this range, in Excel notation: `"B2:D10"`, `"A:C"` (whole columns) or `"2:10"` (whole rows).  The first row of the range is used as headers.  Applies to every sheet that is read. |
+| `stop_at_empty_row`    | `False` | Stop at the first data row in which all cells (within the selected columns) are empty. |
+| `stop_at_empty_header` | `False` | Only read the columns up to, but not including, the first empty header cell. |
 
 Each sheet becomes a table named after the sheet, with the first row
-used as headers.  Formulas are read as their last computed (cached)
-values.
+(of the sheet, or of `cellrange`) used as headers.  Formulas are read as
+their last computed (cached) values.  Workbooks are opened in read-only
+mode, which is fast and memory efficient also for large files.
+
+The last two options are useful for sheets where a table is followed by
+notes or other content.  For example, to read the table starting at cell
+`B2` of the sheet `Data`, up to the first empty row and header cell:
+
+```python
+table = Table.read(
+    "workbook.xlsx",
+    sheet="Data",
+    cellrange="B2:Z1000",
+    stop_at_empty_row=True,
+    stop_at_empty_header=True,
+)
+```
+
+A range can extend beyond the used part of the sheet.  Cells outside it
+are read as empty, so combining a generous range with the two `stop_*`
+options is a convenient way to read a table whose size is not known in
+advance.
 
 
 Writing
