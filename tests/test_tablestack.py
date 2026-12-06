@@ -281,6 +281,29 @@ def test_table_indexing_and_iteration():
     assert t["Name"] == ["Alice", "Bob"]
     with pytest.raises(KeyError):
         _ = t["UnknownColumn"]
+    with pytest.raises(TypeError, match="Key must be an integer"):
+        _ = t[cast(Any, 1.5)]
+
+
+def test_table_slicing():
+    """Verify slicing a Table returns a new Table with the selected rows."""
+    t = Table("Test", ["ID", "Name"], [[1, "Alice"], [2, "Bob"], [3, "Cy"]])
+
+    sub = t[1:]
+    assert isinstance(sub, Table)
+    assert sub.name == "Test"
+    assert sub.headers == ["ID", "Name"]
+    assert sub.rows == [[2, "Bob"], [3, "Cy"]]
+
+    assert t[::2].rows == [[1, "Alice"], [3, "Cy"]]
+    assert t[-1:].rows == [[3, "Cy"]]
+    assert t[5:].rows == []
+
+    # The slice is independent of the original table
+    sub.rows[0][1] = "Changed"
+    sub.headers.append("Extra")
+    assert t.rows[1] == [2, "Bob"]
+    assert t.headers == ["ID", "Name"]
 
 
 def test_table_append_from_file_and_write():
@@ -375,6 +398,26 @@ def test_tables_indexing_and_iteration():
     assert ts[0] == t1
     assert ts["S2"] == t2
     assert list(ts) == [t1, t2]
+    with pytest.raises(TypeError, match="Key must be an integer"):
+        _ = ts[cast(Any, 1.5)]
+
+
+def test_tables_slicing():
+    """Verify slicing Tables returns a new Tables with the same tables."""
+    t1, t2, t3 = Table("S1", []), Table("S2", []), Table("S3", [])
+    ts = Tables([t1, t2, t3])
+
+    sub = ts[1:]
+    assert isinstance(sub, Tables)
+    assert sub.names == ["S2", "S3"]
+    assert sub[0] is t2  # tables are shared, not copied
+
+    assert ts[::-1].names == ["S3", "S2", "S1"]
+    assert ts[5:].names == []
+
+    # The slice is a new collection; changing it leaves the original intact
+    sub.remove("S2")
+    assert ts.names == ["S1", "S2", "S3"]
 
 
 def test_tables_append_from_file_and_write():

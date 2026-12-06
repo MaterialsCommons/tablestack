@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, overload
 
 from tablestack.compat import deprecated
 
@@ -57,27 +57,39 @@ class Tables:
         ]
         return f"<Tables(count={len(self._tables)}, names={table_names})>"
 
-    def __getitem__(self, key: int | str) -> Table:
+    @overload
+    def __getitem__(self, key: int | str) -> Table: ...
+
+    @overload
+    def __getitem__(self, key: slice) -> Tables: ...
+
+    def __getitem__(self, key: int | str | slice) -> Table | Tables:
         """
-        Allows indexing to get a table by integer index or by name.
+        Allows indexing to get a table by integer index or by name, or a
+        subset of the tables by slice.
 
         Args:
-            key (Union[int, str]): The integer index or string name.
+            key (Union[int, str, slice]): The integer index, string name or
+                slice.
 
         Returns:
-            Table: The requested table.
+            Union[Table, Tables]: The requested table, or for a slice, a new
+                Tables object with the selected tables.  The Table objects
+                themselves are not copied.
 
         Raises:
             KeyError: If a string key is not found.
             IndexError: If an integer key is out of bounds.
-            TypeError: If the key is neither an int nor a str.
+            TypeError: If the key is not an int, str or slice.
         """
         if isinstance(key, int):
             return self._tables[key]
         if isinstance(key, str):
             return self.get(key)
+        if isinstance(key, slice):
+            return Tables(self._tables[key])
         raise TypeError(
-            "Key must be an integer (index) or string (table name)."
+            "Key must be an integer (index), string (table name) or slice."
         )
 
     def __iter__(self) -> Iterator[Table]:

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import (
     Any,
     Literal,
+    overload,
 )
 
 PathType = str | Path
@@ -110,21 +111,31 @@ class Table:
             f"columns={len(self.headers)}, rows={len(self.rows)})>"
         )
 
-    def __getitem__(self, key: IndexType) -> list[Any]:
+    @overload
+    def __getitem__(self, key: IndexType) -> list[Any]: ...
+
+    @overload
+    def __getitem__(self, key: slice) -> Table: ...
+
+    def __getitem__(self, key: IndexType | slice) -> list[Any] | Table:
         """
-        Allows indexing into the table to get a row or a column.
+        Allows indexing into the table to get a row, a column or a subset of
+        the rows.
 
         Args:
-            key (IndexType): An integer to get a row by index, or a string to
-                get a column by header name.
+            key (Union[IndexType, slice]): An integer to get a row by index,
+                a string to get a column by header name, or a slice to get
+                a new Table with the selected rows.
 
         Returns:
-            List[Any]: The requested row or column.
+            Union[List[Any], Table]: The requested row or column, or for a
+                slice, a new Table with the same name and headers and copies
+                of the selected rows.
 
         Raises:
             KeyError: If a string key is not found in the headers.
             IndexError: If an integer key is out of bounds for the rows.
-            TypeError: If the key is neither an int nor a str.
+            TypeError: If the key is not an int, str or slice.
         """
         if isinstance(key, int):
             return self.rows[key]
@@ -133,8 +144,15 @@ class Table:
                 raise KeyError(f"Column '{key}' not found in headers.")
             idx = self.headers.index(key)
             return [row[idx] for row in self.rows]
+        if isinstance(key, slice):
+            return Table(
+                name=self.name,
+                headers=list(self.headers),
+                rows=self.rows[key],
+            )
         raise TypeError(
-            "Key must be an integer (row index) or string (column name)."
+            "Key must be an integer (row index), string (column name) "
+            "or slice (rows)."
         )
 
     def __iter__(self) -> Iterator[list[Any]]:

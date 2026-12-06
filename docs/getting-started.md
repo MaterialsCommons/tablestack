@@ -38,14 +38,16 @@ Every row must have the same length as the headers; otherwise a
 Accessing data
 --------------
 
-Index a table with an integer to get a row, or with a string to get a
-column:
+Index a table with an integer to get a row, with a string to get a
+column, or with a slice to get a new table with a subset of the rows:
 
 ```python
 >>> people[0]
 [1, 'Alice', 32]
 >>> people["Name"]
 ['Alice', 'Bob', 'Cyril']
+>>> people[1:]
+<Table(name='people', columns=3, rows=2)>
 >>> for row in people:
 ...     print(row)
 [1, 'Alice', 32]

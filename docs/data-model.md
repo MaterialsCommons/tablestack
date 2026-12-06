@@ -42,10 +42,24 @@ t = Table("people", ["ID", "Name", "Age"], [(1, "Alice", 32), (2, "Bob", 33)])
 |----------------|-------------------------------------------|
 | `t[0]`         | Row 0 as a list.                          |
 | `t["Name"]`    | Column `Name` as a list.                  |
+| `t[1:3]`       | New `Table` with rows 1 and 2.            |
 | `for row in t` | Iterates over rows.                       |
 
 An unknown column name raises `KeyError`, an out-of-range row index
 raises `IndexError`, and other key types raise `TypeError`.
+
+Slicing works like for lists (negative indices and steps are allowed)
+and returns a new `Table` with the same name and headers.  The selected
+rows are copied, so changing the slice does not affect the original
+table:
+
+```python
+>>> print(t[1:])
+## people
+| ID | Name | Age |
+|----|------|-----|
+| 2  | Bob  | 33  |
+```
 
 ### Adding rows
 
@@ -168,6 +182,7 @@ book = Tables([people, cities])
 |----------------------|---------------------------------------------------|
 | `book[0]`            | Table at index 0.                                 |
 | `book["people"]`     | Table named `people` (`KeyError` if missing).     |
+| `book[1:]`           | New `Tables` with all tables except the first.    |
 | `book.get(n)`        | Table named `n` (`KeyError` if missing).          |
 | `book.first`         | First table (`ValueError` if empty).              |
 | `book.tables`        | The underlying list of tables.                    |
@@ -175,6 +190,10 @@ book = Tables([people, cities])
 | `"people" in book`   | Whether a table with that name exists.            |
 | `len(book)`          | Number of tables.                                 |
 | `for t in book`      | Iterates over the tables.                         |
+
+Slicing returns a new `Tables` collection, so adding or removing tables
+in it does not change the original.  The `Table` objects themselves are
+shared, not copied, just as when slicing a list.
 
 Table names are not required to be unique.  When looking up by name, the
 first matching table is returned.

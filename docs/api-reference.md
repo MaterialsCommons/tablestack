@@ -72,6 +72,7 @@ A single two-dimensional dataset.
 |---------------------|-------------|
 | `t[i]`              | Row `i` (integer key). |
 | `t[name]`           | Column `name` as a list (string key).  `KeyError` if missing. |
+| `t[start:stop:step]`| New `Table` with the same name and headers and copies of the selected rows. |
 | `iter(t)`           | Iterates over rows. |
 | `str(t)`            | Aligned Markdown representation. |
 | `repr(t)`           | Short summary with name and dimensions. |
@@ -151,6 +152,7 @@ An ordered collection of `Table` objects.
 |-----------------|-------------|
 | `ts[i]`         | Table at index `i`. |
 | `ts[name]`      | First table named `name`.  `KeyError` if missing. |
+| `ts[start:stop:step]` | New `Tables` with the selected tables (the `Table` objects are shared). |
 | `iter(ts)`      | Iterates over tables. |
 | `len(ts)`       | Number of tables. |
 | `name in ts`    | Whether a table named `name` exists. |
