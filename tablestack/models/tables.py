@@ -1,18 +1,19 @@
-"""Tables collection model representing multiple named Table sheets."""
+"""Model representing a list of Table objects."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-from warnings import deprecated
+
+from tablestack.compat import deprecated
 
 from .table import Table
 
 
 class Tables:
     """
-    Represents an ordered collection of Table objects.
+    Represents a list of Table objects.
 
     This class provides a unified interface for managing multiple datasets
     (e.g., sheets in an Excel workbook), allowing for iteration, indexing,
@@ -21,7 +22,7 @@ class Tables:
 
     def __init__(self, tables: list[Table] | None = None) -> None:
         """
-        Initializes a Tables collection.
+        Initializes list of Tables.
 
         Args:
             tables (List[Table], optional): A list of Table objects.
@@ -35,18 +36,18 @@ class Tables:
 
     def __str__(self) -> str:
         """
-        Returns a string representation of all tables in the collection.
+        Returns a string representation of all tables in the list.
 
         Returns:
             str: The formatted Markdown data for all constituent tables.
         """
         if not self._tables:
-            return "Empty Tables collection"
+            return "Empty Tables list"
         return "\n\n".join(str(t) for t in self._tables)
 
     def __repr__(self) -> str:
         """
-        Returns a detailed string representation of the Tables collection.
+        Returns a detailed string representation of the Tables list.
 
         Returns:
             str: Representation of tables detailing count and names.
@@ -74,14 +75,14 @@ class Tables:
         if isinstance(key, int):
             return self._tables[key]
         if isinstance(key, str):
-            return self.get_table(key)
+            return self.get(key)
         raise TypeError(
             "Key must be an integer (index) or string (table name)."
         )
 
     def __iter__(self) -> Iterator[Table]:
         """
-        Allows iterating over the tables in the collection sequentially.
+        Allows iterating over the tables in the list sequentially.
 
         Returns:
             Iterator[Table]: An iterator yielding each table.
@@ -115,7 +116,7 @@ class Tables:
     @property
     def tables(self) -> list[Table]:
         """
-        Retrieves all tables in the collection.
+        Retrieves all tables in the list.
 
         Returns:
             List[Table]: A list of all stored Table objects.
@@ -135,16 +136,16 @@ class Tables:
     @property
     def first(self) -> Table:
         """
-        Convenience property to retrieve the first table in the collection.
+        Convenience property to retrieve the first table in the list.
 
         Returns:
-            Table: The first Table added to the collection.
+            Table: The first Table added to the list.
 
         Raises:
-            ValueError: If the collection contains no tables.
+            ValueError: If the tables list contains no tables.
         """
         if not self._tables:
-            raise ValueError("The Tables collection is empty.")
+            raise ValueError("The Tables list is empty.")
         return self._tables[0]
 
     # --- Class Methods ---
@@ -158,7 +159,7 @@ class Tables:
         **kwargs: Any,
     ) -> Tables:
         """
-        Reads a file or directory directly into a Tables collection instance.
+        Reads a file or directory directly into a Tables list instance.
 
         If `format` is not provided, it is inferred from the path's extension,
         regardless of whether the path points to a file or a directory.
@@ -171,7 +172,7 @@ class Tables:
             **kwargs: Extra parameters passed to the reader.
 
         Returns:
-            Tables: The parsed tables collection.
+            Tables: The parsed tables list.
         """
         from tablestack.io import read
 
@@ -186,7 +187,7 @@ class Tables:
         **kwargs: Any,
     ) -> str | None:
         """
-        Writes this Tables collection directly to a file or returns a string.
+        Writes this Tables list directly to a file or returns a string.
 
         Args:
             path (Optional[Union[str, Path]], optional): Destination path.
@@ -200,7 +201,7 @@ class Tables:
 
         return write(self, path=path, format=format, **kwargs)
 
-    def get_table(self, name: str) -> Table:
+    def get(self, name: str) -> Table:
         """
         Retrieves a specific table by its name.
 
@@ -218,19 +219,9 @@ class Tables:
                 return t
         raise KeyError(f"Table '{name}' not found.")
 
-    @deprecated("Use Tables.append() instead.")
-    def append_table(self, table: Table) -> None:
-        """
-        Appends a Table to the end of the collection.
-
-        Args:
-            table (Table): The table instance to add.
-        """
-        self._tables.append(table)
-
     def append(self, table: Table | Tables) -> None:
         """
-        Appends a Table or Tables object to the end of the collection.
+        Appends a Table or Tables object to the end of the list.
 
         Args:
             table (Table or Tables): The table(s) instance to add.
@@ -244,9 +235,9 @@ class Tables:
                 "Tables.append() can only append Table or Tables objects."
             )
 
-    def remove_table(self, key: int | str) -> None:
+    def remove(self, key: int | str) -> None:
         """
-        Removes a table from the collection by its index or name.
+        Removes a table from the list by its index or name.
 
         Args:
             key (Union[int, str]): The index or name of the table to remove.
@@ -259,16 +250,16 @@ class Tables:
         if isinstance(key, int):
             del self._tables[key]
         elif isinstance(key, str):
-            table_to_remove = self.get_table(key)
+            table_to_remove = self.get(key)
             self._tables.remove(table_to_remove)
         else:
             raise TypeError(
                 "Key must be an integer (index) or string (table name)."
             )
 
-    def merge_all(self, merged_name: str = "MergedTable") -> Table:
+    def merge(self, merged_name: str = "MergedTable") -> Table:
         """
-        Merges all tables in the collection into a single, combined Table.
+        Merges all tables in the list into a single, combined Table.
 
         Columns present in some tables but missing in others are dynamically
         filled with None values.
@@ -294,3 +285,31 @@ class Tables:
                 merged_table.rows.append(merged_row)
 
         return merged_table
+
+    # --- Deprecated Aliases ---
+
+    @deprecated("Tables.get_table() is deprecated. Use Tables.get() instead.")
+    def get_table(self, name: str) -> Table:
+        """Deprecated alias for `get()`."""
+        return self.get(name)
+
+    @deprecated(
+        "Tables.append_table() is deprecated. Use Tables.append() instead."
+    )
+    def append_table(self, table: Table) -> None:
+        """Deprecated alias for `append()`."""
+        self.append(table)
+
+    @deprecated(
+        "Tables.remove_table() is deprecated. Use Tables.remove() instead."
+    )
+    def remove_table(self, key: int | str) -> None:
+        """Deprecated alias for `remove()`."""
+        self.remove(key)
+
+    @deprecated(
+        "Tables.merge_all() is deprecated. Use Tables.merge() instead."
+    )
+    def merge_all(self, merged_name: str = "MergedTable") -> Table:
+        """Deprecated alias for `merge()`."""
+        return self.merge(merged_name)

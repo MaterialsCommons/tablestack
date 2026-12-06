@@ -50,16 +50,18 @@ Quick example
 import tablestack
 from tablestack import Table, Tables
 
-people = Table("people", ["ID", "Name", "Age"], [[1, "Alice", 32], [2, "Bob", 33]])
+people = Table(
+    "people", ["ID", "Name", "Age"], [[1, "Alice", 32], [2, "Bob", 33]]
+)
 cities = Table("cities", ["City", "Country"], [["Oslo", "Norway"]])
 book = Tables([people, cities])
 
-tablestack.write(book, "book.xlsx")     # one sheet per table
-tablestack.write(book, "export.csv")    # export/people.csv, export/cities.csv
+tablestack.write(book, "book.xlsx")  # one sheet per table
+tablestack.write(book, "export.csv")  # export/people.csv, export/cities.csv
 
-book = tablestack.read("book.xlsx")     # always returns a Tables collection
-print(book["people"])                   # aligned Markdown table
-print(book["people"]["Name"])           # ['Alice', 'Bob']
+book = tablestack.read("book.xlsx")  # always returns a Tables collection
+print(book["people"])  # aligned Markdown table
+print(book["people"]["Name"])  # ['Alice', 'Bob']
 print(book["people"].lookup("Name", "Bob", "Age", mode="unique"))  # 33
 ```
 

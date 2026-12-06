@@ -326,19 +326,46 @@ def test_tables_init_with_list():
     assert len(ts.tables) == 2
 
 
-def test_tables_remove_table():
+def test_tables_remove():
     """Verify Tables can be removed by index or by name."""
     t1, t2, t3 = Table("S1", []), Table("S2", []), Table("S3", [])
     ts = Tables([t1, t2, t3])
 
-    ts.remove_table("S2")
-    assert len(ts.tables) == 2
+    ts.remove("S2")
+    assert ts.names == ["S1", "S3"]
 
-    ts.remove_table(0)
-    assert len(ts.tables) == 1
+    ts.remove(0)
+    assert ts.names == ["S3"]
+
+    with pytest.raises(KeyError, match="Table 'missing' not found"):
+        ts.remove("missing")
 
     with pytest.raises(TypeError, match="Key must be an integer .* or string"):
-        ts.remove_table(cast(Any, {"wrong": "type"}))
+        ts.remove(cast(Any, {"wrong": "type"}))
+
+
+def test_tables_get():
+    """Verify Tables.get() retrieves a table by name."""
+    t1, t2 = Table("S1", []), Table("S2", [])
+    ts = Tables([t1, t2])
+    assert ts.get("S2") is t2
+
+    with pytest.raises(KeyError, match="Table 'missing' not found"):
+        ts.get("missing")
+
+
+def test_tables_merge():
+    """Verify Tables.merge() combines all tables into one."""
+    t1 = Table("A", ["x", "y"], [[1, 2]])
+    t2 = Table("B", ["x", "z"], [[3, 4]])
+    ts = Tables([t1, t2])
+
+    merged = ts.merge("AB")
+    assert merged.name == "AB"
+    assert merged.headers == ["x", "y", "z"]
+    assert merged.rows == [[1, 2, None], [3, None, 4]]
+
+    assert ts.merge().name == "MergedTable"
 
 
 def test_tables_indexing_and_iteration():
@@ -347,6 +374,7 @@ def test_tables_indexing_and_iteration():
     ts = Tables([t1, t2])
     assert ts[0] == t1
     assert ts["S2"] == t2
+    assert list(ts) == [t1, t2]
 
 
 def test_tables_append_from_file_and_write():
@@ -486,3 +514,24 @@ def test_lookup():
         t.lookup("Non-existing", 33, "ID", mode="unique")
     with pytest.raises(IndexError):
         t.lookup(5, 33, "ID", mode="unique")
+
+
+def test_tables_deprecated_aliases():
+    """Verify old Tables method names still work but warn."""
+    t1 = Table("A", ["x"], [[1]])
+    t2 = Table("B", ["x"], [[2]])
+    ts = Tables([t1])
+
+    with pytest.deprecated_call(match="Use Tables.append"):
+        ts.append_table(t2)
+    assert ts.names == ["A", "B"]
+
+    with pytest.deprecated_call(match="Use Tables.get"):
+        assert ts.get_table("B") is t2
+
+    with pytest.deprecated_call(match="Use Tables.merge"):
+        assert ts.merge_all("AB").rows == [[1], [2]]
+
+    with pytest.deprecated_call(match="Use Tables.remove"):
+        ts.remove_table("A")
+    assert ts.names == ["B"]

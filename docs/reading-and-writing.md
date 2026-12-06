@@ -70,7 +70,7 @@ used when writing:
 
 ```python
 tables = tablestack.read("dataset", format="csv")  # reads dataset/*.csv
-tables = tablestack.read("dataset.csv")            # same, if dataset/ exists
+tables = tablestack.read("dataset.csv")  # same, if dataset/ exists
 ```
 
 When given a path such as `dataset.csv`, `read()` first checks whether a
@@ -149,7 +149,7 @@ tablestack.write(tables, "dataset.csv")
 Tables without a name are written as `sheet.csv`.
 
 When writing CSV **to a string**, multiple tables are instead merged into
-a single table with `Tables.merge_all()` (see
+a single table with `Tables.merge()` (see
 [Data model](data-model.md#merging-all-tables)).
 
 ### Format-specific behaviour
@@ -249,5 +249,6 @@ messages describe what is read and written.  To see them:
 
 ```python
 import logging
+
 logging.basicConfig(level=logging.INFO)
 ```

@@ -169,7 +169,7 @@ Same as `tablestack.read()`.
 
 Writes the collection.  Same semantics as `tablestack.write()`.
 
-**`get_table(name) -> Table`**
+**`get(name) -> Table`**
 
 Returns the first table named `name`.  Raises `KeyError` if not found.
 
@@ -178,19 +178,30 @@ Returns the first table named `name`.  Raises `KeyError` if not found.
 Appends a `Table`, or all tables of a `Tables` collection.  Raises
 `TypeError` for other types.
 
-**`append_table(table) -> None`**
-
-*Deprecated* – use `append()`.
-
-**`remove_table(key) -> None`**
+**`remove(key) -> None`**
 
 Removes a table by index or name.  Raises `KeyError`, `IndexError` or
 `TypeError` for invalid keys.
 
-**`merge_all(merged_name="MergedTable") -> Table`**
+**`merge(merged_name="MergedTable") -> Table`**
 
 Returns a new table with the rows of all tables, using the union of all
 headers (in order of first appearance) and `None` for missing values.
+
+### Deprecated methods
+
+The following old method names still work but emit a
+`DeprecationWarning`.  They will be removed in a future release.
+
+| Deprecated              | Use instead       |
+|-------------------------|-------------------|
+| `Tables.get_table()`    | `Tables.get()`    |
+| `Tables.append_table()` | `Tables.append()` |
+| `Tables.remove_table()` | `Tables.remove()` |
+| `Tables.merge_all()`    | `Tables.merge()`  |
+
+Note that `Table.append_table()` (on a single `Table`) is *not*
+deprecated.
 
 
 Module `tablestack.registry`

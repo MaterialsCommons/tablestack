@@ -54,7 +54,7 @@ class CSVWriter(BaseWriter):
             self._ensure_directory(path)
 
         table = (
-            data.merge_all()
+            data.merge()
             if (
                 isinstance(data, tablestack.models.Tables)
                 and len(data.tables) > 1

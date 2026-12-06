@@ -168,7 +168,7 @@ book = Tables([people, cities])
 |----------------------|---------------------------------------------------|
 | `book[0]`            | Table at index 0.                                 |
 | `book["people"]`     | Table named `people` (`KeyError` if missing).     |
-| `book.get_table(n)`  | Table named `n` (`KeyError` if missing).          |
+| `book.get(n)`        | Table named `n` (`KeyError` if missing).          |
 | `book.first`         | First table (`ValueError` if empty).              |
 | `book.tables`        | The underlying list of tables.                    |
 | `book.names`         | List of table names.                              |
@@ -182,19 +182,23 @@ first matching table is returned.
 ### Adding and removing tables
 
 ```python
-book.append(table)          # append a single Table
-book.append(other_tables)   # append all tables from another Tables
-book.remove_table("cities") # remove by name
-book.remove_table(0)        # remove by index
+book.append(table)  # append a single Table
+book.append(other_tables)  # append all tables from another Tables
+book.remove("cities")  # remove by name
+book.remove(0)  # remove by index
 ```
 
 `append()` raises `TypeError` for anything other than `Table` or
-`Tables`.  `append_table()` is deprecated; use `append()` instead.
+`Tables`.
+
+> **Note:** The older names `get_table()`, `append_table()`,
+> `remove_table()` and `merge_all()` are deprecated aliases for `get()`,
+> `append()`, `remove()` and `merge()`, and emit a `DeprecationWarning`.
 
 ### Merging all tables
 
 ```python
-merged = book.merge_all(merged_name="MergedTable")
+merged = book.merge(merged_name="MergedTable")
 ```
 
 Returns a new `Table` containing the rows of all tables.  The headers are
@@ -202,7 +206,7 @@ the union of the headers of all tables, in order of first appearance.
 Missing values are filled with `None`.
 
 ```python
->>> print(book.merge_all("all"))
+>>> print(book.merge("all"))
 ## all
 | ID | Name  | Age | City | Country |
 |----|-------|-----|------|---------|

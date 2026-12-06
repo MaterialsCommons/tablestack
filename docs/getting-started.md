@@ -105,8 +105,11 @@ written to a directory with one file per table.  The same path can be
 passed back to `read()`:
 
 ```python
-tablestack.write(book, "export.csv")   # creates export/people.csv and export/cities.csv
-book3 = tablestack.read("export.csv")  # reads all CSV files in export/
+# Creates export/people.csv and export/cities.csv
+tablestack.write(book, "export.csv")
+
+# Reads all CSV files in export/
+book3 = tablestack.read("export.csv")
 ```
 
 If you only expect a single table, use `Table.read()`:

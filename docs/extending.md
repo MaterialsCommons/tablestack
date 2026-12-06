@@ -37,9 +37,13 @@ from tablestack.readers.base import BaseReader
 class TSVReader(BaseReader):
     """Reads tab-separated files."""
 
-    def read(self, path: Path, infer_types: bool = True, **kwargs: Any) -> Tables:
+    def read(
+        self, path: Path, infer_types: bool = True, **kwargs: Any
+    ) -> Tables:
         self._validate_path(path)
-        lines = path.read_text(encoding=kwargs.get("encoding", "utf-8")).splitlines()
+        lines = path.read_text(
+            encoding=kwargs.get("encoding", "utf-8")
+        ).splitlines()
         headers, *rows = (line.split("\t") for line in lines)
         table = Table(name=path.stem, headers=headers, rows=rows)
         if infer_types:
@@ -74,11 +78,16 @@ from tablestack.writers.base import BaseWriter
 class TSVWriter(BaseWriter):
     """Writes a single table as tab-separated values."""
 
-    def write(self, data: Table | Tables, path: Path | None = None, **kwargs: Any) -> str | None:
+    def write(
+        self, data: Table | Tables, path: Path | None = None, **kwargs: Any
+    ) -> str | None:
         self._validate_write_path(path)
         table = self._ensure_tables(data).first
         lines = ["\t".join(map(str, table.headers))]
-        lines += ["\t".join("" if v is None else str(v) for v in row) for row in table.rows]
+        lines += [
+            "\t".join("" if v is None else str(v) for v in row)
+            for row in table.rows
+        ]
         text = "\n".join(lines) + "\n"
         if path is None:
             return text
@@ -111,7 +120,7 @@ import tablestack
 
 tables = tablestack.read("data.tsv")
 tablestack.write(tables.first, "copy.tsv")  # a single table -> copy.tsv
-tablestack.write(tables, "copy.tsv")        # a collection -> copy/<name>.tsv
+tablestack.write(tables, "copy.tsv")  # a collection -> copy/<name>.tsv
 ```
 
 Since `multi_sheet` is `False`, writing a `Tables` collection to a file
