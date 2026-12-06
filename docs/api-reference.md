@@ -1,0 +1,207 @@
+API reference
+=============
+
+The public API is exported from the top-level `tablestack` package:
+
+```python
+from tablestack import Table, Tables, read, write, infer_and_cast_types
+```
+
+
+Functions
+---------
+
+### `tablestack.read(path, format=None, sheets=None, **kwargs) -> Tables`
+
+Reads a file or directory into a `Tables` collection.
+
+| Parameter | Type                  | Description |
+|-----------|-----------------------|-------------|
+| `path`    | `str \| Path`         | File or directory to read.  For `name.ext`, a directory `name/` takes precedence if it exists. |
+| `format`  | `str \| None`         | Format identifier (e.g. `"csv"`, `"xlsx"`).  Inferred from the extension of `path` if omitted. |
+| `sheets`  | `list \| None`        | Names and/or indices of the tables to keep, in the given order.  All tables if omitted. |
+| `**kwargs`|                       | Passed to the format-specific reader. |
+
+Raises `FileNotFoundError` if the path does not exist and `ValueError` if
+the format cannot be determined or is not supported, if a directory
+contains no matching files, or if parsing fails.
+
+### `tablestack.write(data, path=None, format=None, sheet=None, **kwargs) -> str | None`
+
+Writes a `Table` or `Tables` to a file, or serialises it to a string.
+
+| Parameter | Type                  | Description |
+|-----------|-----------------------|-------------|
+| `data`    | `Table \| Tables`     | Data to write. |
+| `path`    | `str \| Path \| None` | Destination.  If `None`, the serialised string is returned. |
+| `format`  | `str \| None`         | Format identifier.  Inferred from `path` if omitted; required if `path` is `None`. |
+| `sheet`   | `str \| int \| None`  | Write only this table from a `Tables` collection. |
+| `**kwargs`|                       | Passed to the format-specific writer. |
+
+Returns the serialised string if `path` is `None`, otherwise `None`.
+
+Writing a `Tables` collection to a file in a format that supports only one
+table per file (CSV) creates a directory named after the file stem with
+one file per table.
+
+### `tablestack.infer_and_cast_types(table) -> Table`
+
+Converts string cells of `table` in place to `None`, `bool`, `int` or
+`float` where they match the corresponding pattern, and returns the same
+table.  See [Type inference](reading-and-writing.md#type-inference).
+
+
+class `Table`
+-------------
+
+`tablestack.Table(name=None, headers=None, rows=None)`
+
+A single two-dimensional dataset.
+
+### Attributes
+
+| Name      | Type              | Description        |
+|-----------|-------------------|--------------------|
+| `name`    | `str \| None`     | Table name.        |
+| `headers` | `list[str]`       | Column headers.    |
+| `rows`    | `list[list[Any]]` | Row data.          |
+
+### Special methods
+
+| Method              | Description |
+|---------------------|-------------|
+| `t[i]`              | Row `i` (integer key). |
+| `t[name]`           | Column `name` as a list (string key).  `KeyError` if missing. |
+| `iter(t)`           | Iterates over rows. |
+| `str(t)`            | Aligned Markdown representation. |
+| `repr(t)`           | Short summary with name and dimensions. |
+
+### Class methods
+
+**`Table.read(path, format=None, sheet=0, **kwargs) -> Table`**
+
+Reads a single table from a file or directory.  `sheet` selects the
+table by name or index (`0` by default).  Raises `ValueError` if more
+than one table would be returned.
+
+### Methods
+
+**`write(path=None, format=None, **kwargs) -> str | None`**
+
+Writes the table.  Same semantics as `tablestack.write()`.
+
+**`append_row(row) -> None`**
+
+Appends one row.  Raises `ValueError` if `len(row) != len(headers)`.
+
+**`append_rows(rows) -> None`**
+
+Appends several rows, validating each one.
+
+**`append_table(other, merge_headers=False) -> None`**
+
+Appends the rows of another table, matching values by column name.
+Columns missing from `other` are filled with `None`.  If `other` has
+columns not present in this table, raises `ValueError` unless
+`merge_headers=True`, in which case the columns are added.
+
+**`to_dict_list() -> list[dict[str, Any]]`**
+
+Returns the rows as a list of `{header: value}` dictionaries.
+
+**`match_rows(columns, values) -> list`**
+
+Returns rows where each of `columns` (names or indices) equals the
+corresponding value in `values`.  A single column/value pair may be given
+as scalars.  Raises `ValueError` for unknown column names and
+`IndexError` for out-of-range column indices.
+
+**`lookup(columns, values, outcol, mode="all", default=NODEFAULT) -> Any`**
+
+Returns the value(s) in column `outcol` for rows matched as in
+`match_rows()`.
+
+* `mode="all"` – list of all matching values.
+* `mode="first"` – value of the first match; `LookupError` if none.
+* `mode="unique"` – value of the only match; `LookupError` unless
+  exactly one row matches.
+
+If `default` is given, it is returned when no rows match.  Raises
+`ValueError` for an invalid `mode` or unknown column name.
+
+
+class `Tables`
+--------------
+
+`tablestack.Tables(tables=None)`
+
+An ordered collection of `Table` objects.
+
+### Properties
+
+| Name     | Type                | Description |
+|----------|---------------------|-------------|
+| `tables` | `list[Table]`       | The underlying list of tables. |
+| `names`  | `list[str \| None]` | Names of all tables. |
+| `first`  | `Table`             | The first table.  `ValueError` if empty. |
+
+### Special methods
+
+| Method          | Description |
+|-----------------|-------------|
+| `ts[i]`         | Table at index `i`. |
+| `ts[name]`      | First table named `name`.  `KeyError` if missing. |
+| `iter(ts)`      | Iterates over tables. |
+| `len(ts)`       | Number of tables. |
+| `name in ts`    | Whether a table named `name` exists. |
+| `str(ts)`       | Markdown representation of all tables. |
+| `repr(ts)`      | Short summary with count and names. |
+
+### Class methods
+
+**`Tables.read(path, format=None, sheets=None, **kwargs) -> Tables`**
+
+Same as `tablestack.read()`.
+
+### Methods
+
+**`write(path=None, format=None, **kwargs) -> str | None`**
+
+Writes the collection.  Same semantics as `tablestack.write()`.
+
+**`get_table(name) -> Table`**
+
+Returns the first table named `name`.  Raises `KeyError` if not found.
+
+**`append(table) -> None`**
+
+Appends a `Table`, or all tables of a `Tables` collection.  Raises
+`TypeError` for other types.
+
+**`append_table(table) -> None`**
+
+*Deprecated* – use `append()`.
+
+**`remove_table(key) -> None`**
+
+Removes a table by index or name.  Raises `KeyError`, `IndexError` or
+`TypeError` for invalid keys.
+
+**`merge_all(merged_name="MergedTable") -> Table`**
+
+Returns a new table with the rows of all tables, using the union of all
+headers (in order of first appearance) and `None` for missing values.
+
+
+Module `tablestack.registry`
+----------------------------
+
+Low-level access to the format registry.  See
+[Extending Tablestack](extending.md).
+
+| Name                            | Description |
+|---------------------------------|-------------|
+| `FORMAT_REGISTRY`               | `dict` mapping format identifiers to their reader class, writer class and multi-table capability. |
+| `get_reader(format)`            | Returns a reader instance.  `ValueError` if unsupported. |
+| `get_writer(format)`            | Returns a writer instance.  `ValueError` if unsupported. |
+| `supports_multi_sheet(format)`  | Whether the format can store several tables in one file. |
