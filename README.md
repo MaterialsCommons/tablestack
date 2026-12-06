@@ -1,5 +1,12 @@
 Tablestack
 ==========
+
+[![PyPI version](https://img.shields.io/pypi/v/tablestack)](https://pypi.org/project/tablestack/)
+[![Python versions](https://img.shields.io/pypi/pyversions/tablestack)](https://pypi.org/project/tablestack/)
+[![License: MIT](https://img.shields.io/pypi/l/tablestack)](https://github.com/MaterialsCommons/tablestack/blob/main/LICENSE)
+[![CI Tests](https://github.com/MaterialsCommons/tablestack/actions/workflows/ci_tests.yml/badge.svg?branch=main)](https://github.com/MaterialsCommons/tablestack/actions/workflows/ci_tests.yml)
+[![Documentation](https://github.com/MaterialsCommons/tablestack/actions/workflows/cd_docs.yml/badge.svg?branch=main)](https://materialscommons.github.io/tablestack/)
+
 A Python package that provides an abstraction for a stack of tables.
 
 Tablestack has minimal dependencies apart from the standard library.
