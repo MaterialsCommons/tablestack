@@ -587,3 +587,131 @@ def test_tables_deprecated_aliases():
     with pytest.deprecated_call(match="Use Tables.remove"):
         ts.remove_table("A")
     assert ts.names == ["B"]
+
+
+# --- Tests for Excel cell ranges and stopping at empty rows/headers ---
+
+
+def make_offset_workbook(path: Path, remove_dimensions: bool = False) -> Path:
+    """Create a workbook with a table starting at B2, a gap in the header
+    row (column E), an empty row (6) followed by a note (row 7) and a
+    stray value to the right of the table (G3).
+
+    If `remove_dimensions` is true, the <dimension> elements are removed
+    from the sheets, as written by some non-Excel tools.
+    """
+    import re
+    import zipfile
+
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    for col, header in zip(
+        "BCDF", ["ID", "Name", "Age", "Comment"], strict=True
+    ):
+        ws[f"{col}2"] = header
+    rows = [(1, "Alice", 32), (2, "Bob", 33), (3, "Cyril", None)]
+    for r, row in enumerate(rows, start=3):
+        for c, value in enumerate(row, start=2):
+            ws.cell(r, c, value)
+    ws["G3"] = "stray"
+    ws["B7"] = "Note: preliminary values"
+    wb.save(path)
+
+    if remove_dimensions:
+        tmp = path.with_suffix(".tmp")
+        with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w") as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename.startswith("xl/worksheets/"):
+                    data = re.sub(rb"<dimension[^>]*/>", b"", data)
+                zout.writestr(item, data)
+        tmp.replace(path)
+    return path
+
+
+EXPECTED_ROWS = [[1, "Alice", 32], [2, "Bob", 33], [3, "Cyril", None]]
+
+
+def test_excel_cellrange():
+    """Verify reading a cell range uses its first row as headers."""
+    path = make_offset_workbook(TMP_ROOT / "offset.xlsx")
+
+    t = Table.read(path, cellrange="B2:D5")
+    assert t.headers == ["ID", "Name", "Age"]
+    assert t.rows == EXPECTED_ROWS
+
+    # Lower case is accepted
+    assert Table.read(path, cellrange="b2:d5").rows == EXPECTED_ROWS
+
+
+def test_excel_cellrange_whole_rows_and_columns():
+    """Verify whole-row and whole-column ranges are read row by row."""
+    path = make_offset_workbook(TMP_ROOT / "offset.xlsx")
+
+    # Whole rows: all columns of rows 2-5
+    t = Table.read(path, cellrange="2:5")
+    assert t.headers == ["", "ID", "Name", "Age", "", "Comment", ""]
+    assert t.rows[0] == [None, 1, "Alice", 32, None, None, "stray"]
+    assert len(t.rows) == 3
+
+    # Whole columns: rows start at row 1, which is empty
+    t = Table.read(path, cellrange="B:D")
+    assert t.headers == ["", "", ""]
+    assert t.rows[0] == ["ID", "Name", "Age"]
+    assert t.rows[1] == [1, "Alice", 32]
+
+
+def test_excel_stop_at_empty_row_and_header():
+    """Verify reading stops at the first empty row and header cell."""
+    path = make_offset_workbook(TMP_ROOT / "offset.xlsx")
+
+    t = Table.read(
+        path,
+        cellrange="B2:Z100",
+        stop_at_empty_row=True,
+        stop_at_empty_header=True,
+    )
+    assert t.headers == ["ID", "Name", "Age"]
+    assert t.rows == EXPECTED_ROWS
+
+    # Without stop_at_empty_header, columns after the gap are kept
+    t = Table.read(path, cellrange="B2:G100", stop_at_empty_row=True)
+    assert t.headers == ["ID", "Name", "Age", "", "Comment", ""]
+    assert len(t.rows) == 3
+
+    # Without stop_at_empty_row, the empty row and the note are kept
+    t = Table.read(path, cellrange="B2:D7", stop_at_empty_header=True)
+    assert t.rows[3:] == [
+        [None, None, None],
+        ["Note: preliminary values", None, None],
+    ]
+
+
+def test_excel_invalid_cellrange():
+    """Verify an invalid cell range raises ValueError."""
+    path = make_offset_workbook(TMP_ROOT / "offset.xlsx")
+    with pytest.raises(ValueError, match="Invalid cell range 'nonsense'"):
+        Table.read(path, cellrange="nonsense")
+
+
+def test_excel_without_dimensions():
+    """Verify sheets without <dimension> give rows of equal length."""
+    path = make_offset_workbook(
+        TMP_ROOT / "nodim.xlsx", remove_dimensions=True
+    )
+
+    t = Table.read(path)  # would fail on rows of unequal length
+    assert len(t.headers) == 7
+    assert all(len(row) == 7 for row in t.rows)
+
+    t = Table.read(
+        path,
+        cellrange="B2:Z100",
+        stop_at_empty_row=True,
+        stop_at_empty_header=True,
+    )
+    assert t.headers == ["ID", "Name", "Age"]
+    assert t.rows == EXPECTED_ROWS
