@@ -2,6 +2,7 @@
 
 # ruff: noqa: S101
 
+import importlib.metadata
 import logging
 import tempfile
 from io import StringIO
@@ -27,6 +28,14 @@ TMP_ROOT = get_tmp_root()
 DATA_DIR = Path(__file__).resolve().parent / "data" / "tablestack"
 FILE_CSV = DATA_DIR / "complex_data.csv"
 FILE_EXCEL = DATA_DIR / "complex_data.xlsx"
+
+
+# --- Tests for Package Metadata ---
+
+
+def test_version():
+    """Verify __version__ matches the version of the installed package."""
+    assert tablestack.__version__ == importlib.metadata.version("tablestack")
 
 
 # --- Tests for Central Registry Logic ---

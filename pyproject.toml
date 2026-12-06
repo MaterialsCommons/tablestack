@@ -1,6 +1,7 @@
 [project]
 name = "tablestack"
-version = "0.1.0"
+# The version is taken from the git tag (e.g. v0.2.0) by hatch-vcs
+dynamic = ["version"]
 description = "Abstraction for a stack of tables."
 authors = [
     { name = "Michele Brigadoi", email = "michele.brigadoi@unibo.it" },
@@ -52,8 +53,11 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
 
 # Explicitly tell Hatchling where your packages live
 [tool.hatch.build.targets.wheel]
@@ -63,6 +67,14 @@ packages = [
 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.uv]
+# Rebuild the package when the commit or tags change, since the version
+# is derived from git
+cache-keys = [
+    { file = "pyproject.toml" },
+    { git = { commit = true, tags = true } },
+]
 
 [tool.ruff]
 line-length = 79

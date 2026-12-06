@@ -609,7 +609,6 @@ wheels = [
 
 [[package]]
 name = "tablestack"
-version = "0.1.0"
 source = { editable = "." }
 
 [package.optional-dependencies]
@@ -635,16 +634,19 @@ testing = [
 
 [package.metadata]
 requires-dist = [
+    { name = "openpyxl", marker = "extra == 'dev'" },
     { name = "openpyxl", marker = "extra == 'excel'" },
+    { name = "openpyxl", marker = "extra == 'testing'" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = "==4.7.0" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = "==9.2.0" },
     { name = "pytest", marker = "extra == 'testing'", specifier = "==9.2.0" },
+    { name = "pytest-cov", marker = "extra == 'dev'", specifier = "==7.1.0" },
     { name = "pytest-cov", marker = "extra == 'testing'", specifier = "==7.1.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.17.6" },
-    { name = "tablestack", extras = ["excel"], marker = "extra == 'testing'" },
-    { name = "tablestack", extras = ["testing", "docs"], marker = "extra == 'dev'" },
+    { name = "zensical", marker = "extra == 'dev'", specifier = "==0.1.5" },
     { name = "zensical", marker = "extra == 'docs'", specifier = "==0.1.5" },
 ]
-provides-extras = ["excel", "testing", "docs", "dev"]
+provides-extras = ["dev", "docs", "excel", "testing"]
 
 [[package]]
 name = "tomli"
