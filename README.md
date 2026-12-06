@@ -1,5 +1,4 @@
-Tablestack
-==========
+[![Tablestack](https://raw.githubusercontent.com/MaterialsCommons/tablestack/main/docs/assets/logo-wordmark.svg)](https://materialscommons.github.io/tablestack/)
 
 [![PyPI version](https://img.shields.io/pypi/v/tablestack)](https://pypi.org/project/tablestack/)
 [![Python versions](https://img.shields.io/pypi/pyversions/tablestack)](https://pypi.org/project/tablestack/)
@@ -9,12 +8,12 @@ Tablestack
 
 A Python package that provides an abstraction for a stack of tables.
 
-Tablestack has minimal dependencies apart from the standard library.
-
 It offers a unified interface for reading, manipulating and writing
 tabular data across several file formats (CSV, Excel, JSON and Markdown).
 Reading always returns a `Tables` collection, so your code behaves the
 same whether a source contains one table or many.
+
+Tablestack has minimal dependencies apart from the standard library.
 
 
 Installation
