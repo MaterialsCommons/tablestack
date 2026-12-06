@@ -13,7 +13,7 @@ form:
 |---------------|-------------|
 | `reader`      | A `BaseReader` subclass, or `None` if reading is not supported. |
 | `writer`      | A `BaseWriter` subclass, or `None` if writing is not supported. |
-| `multi_sheet` | `True` if the format can store several tables in one file.  If `False`, writing a `Tables` collection to a file creates a directory with one file per table. |
+| `multi_sheet` | `True` if the format can store several tables in one file.  If `False`, writing a `Tables` list to a file creates a directory with one file per table. |
 
 A new instance of the reader/writer class is created for every call.
 
@@ -23,15 +23,16 @@ Writing a reader
 
 Subclass `tablestack.readers.base.BaseReader` and implement
 `read(path, **kwargs)`.  It receives a `pathlib.Path` to a single file
-and must return a `Tables` collection.  `_validate_path()` checks that
+and must return a `Tables` list.  `_validate_path()` checks that
 the path exists and is a file.
 
 ```python
 from pathlib import Path
 from typing import Any
 
-from tablestack import Table, Tables, infer_and_cast_types
+from tablestack import Table, Tables
 from tablestack.readers.base import BaseReader
+from tablestack.utils import infer_and_cast_types
 
 
 class TSVReader(BaseReader):
@@ -60,7 +61,7 @@ Subclass `tablestack.writers.base.BaseWriter` and implement
 `Tables`; if `path` is `None`, return the serialised string, otherwise
 write the file and return `None`.  Useful helpers:
 
-* `_ensure_tables(data)` – normalises `data` to a `Tables` collection.
+* `_ensure_tables(data)` – normalises `data` to a `Tables` list.
 * `_validate_write_path(path)` – raises `IsADirectoryError` if `path` is
   a directory.
 * `_ensure_directory(path)` – creates missing parent directories.
@@ -120,10 +121,10 @@ import tablestack
 
 tables = tablestack.read("data.tsv")
 tablestack.write(tables.first, "copy.tsv")  # a single table -> copy.tsv
-tablestack.write(tables, "copy.tsv")  # a collection -> copy/<name>.tsv
+tablestack.write(tables, "copy.tsv")  # a list of tables -> copy/<name>.tsv
 ```
 
-Since `multi_sheet` is `False`, writing a `Tables` collection to a file
+Since `multi_sheet` is `False`, writing a `Tables` list to a file
 creates a directory with one file per table, just like for CSV.
 
 To add a format permanently to Tablestack, add the reader and writer

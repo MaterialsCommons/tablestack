@@ -2,7 +2,7 @@ Tablestack documentation
 ========================
 
 Tablestack is a small Python package that provides an abstraction for a
-*stack of tables*: an ordered collection of named, two-dimensional tables,
+*stack of tables*: an ordered list of named, two-dimensional tables,
 much like the sheets in a spreadsheet workbook.  It offers a unified
 interface for reading, manipulating and writing such data across several
 file formats, with no required dependencies outside the standard library.
@@ -28,10 +28,10 @@ Key concepts
 
 * **`Table`** – a single two-dimensional dataset with an optional name, a
   list of column headers and a list of rows.
-* **`Tables`** – an ordered collection of `Table` objects that can be
+* **`Tables`** – an ordered list of `Table` objects that can be
   accessed by index or by name.
 * **`read()` / `write()`** – format-agnostic I/O functions.  Reading
-  *always* returns a `Tables` collection, regardless of whether the
+  *always* returns a `Tables` list, regardless of whether the
   source contains one or many tables, so your code behaves predictably.
 
 Supported formats

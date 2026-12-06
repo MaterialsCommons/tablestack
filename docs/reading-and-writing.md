@@ -31,7 +31,7 @@ Reading
 tablestack.read(path, format=None, sheets=None, **kwargs) -> Tables
 ```
 
-`read()` **always returns a `Tables` collection**, even if the source
+`read()` **always returns a `Tables` list**, even if the source
 contains only a single table.  Use `.first` or `Table.read()` if you just
 want one table:
 
@@ -64,7 +64,7 @@ tables = tablestack.read("workbook.xlsx", sheets=["Simple Data", 0])
 
 If `path` refers to a directory, all files in it with the matching
 extension are read (in sorted filename order) and combined into a single
-`Tables` collection.  Since the format cannot be inferred from a bare
+`Tables` list.  Since the format cannot be inferred from a bare
 directory name, either pass `format` explicitly or use the same path you
 used when writing:
 
@@ -118,14 +118,14 @@ Writing
 tablestack.write(data, path=None, format=None, sheet=None, **kwargs) -> str | None
 ```
 
-`data` can be either a `Table` or a `Tables` collection.
+`data` can be either a `Table` or a `Tables` list.
 
 * If `path` is given, the data is written to that file and `None` is
   returned.  Missing parent directories are created.
 * If `path` is `None`, the serialised data is returned as a string.  In
   this case `format` is required.
 * `sheet` (name or index) can be used to write only a single table from
-  a `Tables` collection.
+  a `Tables` list.
 
 ```python
 tablestack.write(tables, "out.xlsx")
@@ -135,7 +135,7 @@ tablestack.write(tables, "cities.json", sheet="cities")
 
 ### Multiple tables and single-table formats
 
-When a `Tables` collection is written to a **file** in a format that
+When a `Tables` list is written to a **file** in a format that
 supports only one table per file (CSV), a directory named after the file
 stem is created and each table is written to its own file in it.  A
 warning is logged.
@@ -231,7 +231,8 @@ The function can also be applied manually to any table.  It modifies the
 table in place and returns it:
 
 ```python
-from tablestack import Table, infer_and_cast_types
+from tablestack import Table
+from tablestack.utils import infer_and_cast_types
 
 t = Table("t", ["value"], [["1 500,50"], ["yes"], [""], ["abc"]])
 infer_and_cast_types(t)

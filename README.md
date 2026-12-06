@@ -6,14 +6,28 @@
 [![CI Tests](https://github.com/MaterialsCommons/tablestack/actions/workflows/ci_tests.yml/badge.svg?branch=main)](https://github.com/MaterialsCommons/tablestack/actions/workflows/ci_tests.yml)
 [![Documentation](https://github.com/MaterialsCommons/tablestack/actions/workflows/cd_docs.yml/badge.svg?branch=main)](https://materialscommons.github.io/tablestack/)
 
-A Python package that provides an abstraction for a stack of tables.
-
-It offers a unified interface for reading, manipulating and writing
-tabular data across several file formats (CSV, Excel, JSON and Markdown).
-Reading always returns a `Tables` collection, so your code behaves the
+A Python package that provides a unified interface for reading, manipulating and
+writing a list of tables.
+It has no dependencies outside the standard library (Excel support requires
+`openpyxl`) and supports several file formats: CSV and Excel (read and write),
+and JSON and Markdown (write only).
+Reading always returns a `Tables` list, so your code behaves the
 same whether a source contains one table or many.
 
-Tablestack has minimal dependencies apart from the standard library.
+
+Documentation
+-------------
+The full documentation is available at <https://materialscommons.github.io/tablestack/>:
+
+* [Installation](https://materialscommons.github.io/tablestack/installation/) – uv, pip, optional extras and
+  development setup
+* [Getting started](https://materialscommons.github.io/tablestack/getting-started/) – a short tour of the package
+* [Reading and writing](https://materialscommons.github.io/tablestack/reading-and-writing/) – formats,
+  directories, sheet selection and type inference
+* [Data model](https://materialscommons.github.io/tablestack/data-model/) – the `Table` and `Tables` classes
+* [API reference](https://materialscommons.github.io/tablestack/api-reference/) – all public functions, classes
+  and methods
+* [Extending Tablestack](https://materialscommons.github.io/tablestack/extending/) – adding new file formats
 
 
 Installation
@@ -65,26 +79,11 @@ book = Tables([people, cities])
 tablestack.write(book, "book.xlsx")  # one sheet per table
 tablestack.write(book, "export.csv")  # export/people.csv, export/cities.csv
 
-book = tablestack.read("book.xlsx")  # always returns a Tables collection
+book = tablestack.read("book.xlsx")  # always returns a Tables list
 print(book["people"])  # aligned Markdown table
 print(book["people"]["Name"])  # ['Alice', 'Bob']
 print(book["people"].lookup("Name", "Bob", "Age", mode="unique"))  # 33
 ```
-
-
-Documentation
--------------
-The full documentation is available at <https://materialscommons.github.io/tablestack/>:
-
-* [Installation](https://materialscommons.github.io/tablestack/installation/) – uv, pip, optional extras and
-  development setup
-* [Getting started](https://materialscommons.github.io/tablestack/getting-started/) – a short tour of the package
-* [Reading and writing](https://materialscommons.github.io/tablestack/reading-and-writing/) – formats,
-  directories, sheet selection and type inference
-* [Data model](https://materialscommons.github.io/tablestack/data-model/) – the `Table` and `Tables` classes
-* [API reference](https://materialscommons.github.io/tablestack/api-reference/) – all public functions, classes
-  and methods
-* [Extending Tablestack](https://materialscommons.github.io/tablestack/extending/) – adding new file formats
 
 
 License

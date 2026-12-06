@@ -4,7 +4,7 @@ Tabular Data IO Module
 This module provides a unified interface for reading, manipulating, and writing
 tablestack data across multiple file formats (CSV, Excel, JSON).
 
-It strictly returns a `Tables` collection when reading, ensuring predictable
+It strictly returns a `Tables` list when reading, ensuring predictable
 behavior regardless of whether the source file contains one or many datasets.
 """
 

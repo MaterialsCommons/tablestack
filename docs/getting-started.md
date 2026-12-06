@@ -66,10 +66,10 @@ Look up values in one column based on values in another:
 ```
 
 
-Collections of tables
----------------------
+Lists of tables
+---------------
 
-A `Tables` object is an ordered collection of tables, accessible by index
+A `Tables` object is an ordered list of tables, accessible by index
 or by name:
 
 ```python
@@ -98,7 +98,7 @@ import tablestack
 # Write all tables to an Excel workbook – one sheet per table
 tablestack.write(book, "book.xlsx")
 
-# Read it back – always returns a Tables collection
+# Read it back – always returns a Tables list
 book2 = tablestack.read("book.xlsx")
 ```
 

@@ -25,8 +25,8 @@ class CSVWriter(BaseWriter):
         **kwargs: Any,
     ) -> str | None:
         """
-        Writes tablestack data to a CSV file or string. If a multiple-table
-        collection is provided, it automatically merges them prior to writing.
+        Writes tablestack data to a CSV file or string. If a list of
+        several tables is provided, they are merged prior to writing.
 
         Args:
             data (Union[tablestack.models.Table, tablestack.models.Tables]):

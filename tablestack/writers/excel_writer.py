@@ -35,7 +35,7 @@ class ExcelWriter(BaseWriter):
         """
         Writes tablestack data to a Microsoft Excel (.xlsx) workbook.
 
-        If a Tables collection is provided, each Table is written to its
+        If a Tables list is provided, each Table is written to its
         own individual sheet within the workbook.
 
         Args:

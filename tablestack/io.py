@@ -23,12 +23,12 @@ def read(
     **kwargs: Any,
 ) -> Tables:
     """
-    Reads a tablestack file or directory into a Tables collection.
+    Reads a tablestack file or directory into a Tables list.
 
     For single-file multi-sheet formats (e.g., .xlsx), reads all sheets
     from the file. For single-sheet formats (e.g., .csv), if the path points
     to a file, reads that single file. If the path points to a directory
-    containing multiple files, reads all matching files into a collection.
+    containing multiple files, reads all matching files into a list of tables.
 
     If `format` is not provided, it is inferred from the path's extension,
     regardless of whether the path points to a file or a directory.
@@ -40,7 +40,7 @@ def read(
         **kwargs: Additional keyword arguments passed to the specific reader.
 
     Returns:
-        Tables: A collection representing the loaded dataset(s).
+        Tables: A list of tables representing the loaded dataset(s).
 
     Raises:
         ValueError: If format cannot be determined or reading fails.
@@ -112,7 +112,7 @@ def write(
     """
     Writes a Table or Tables object to a file or string.
 
-    If a Tables collection is written to a format that does not support
+    If a Tables list is written to a format that does not support
     multiple sheets (e.g., 'csv') and a file path is provided, a directory
     matching the base file name will be created to store individual files.
 

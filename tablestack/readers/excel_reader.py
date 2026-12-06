@@ -56,7 +56,7 @@ class ExcelReader(BaseReader):
         self, path: Path, infer_types: bool = True, **kwargs: Any
     ) -> tablestack.models.Tables:
         """
-        Reads an Excel file into a Tables collection.
+        Reads an Excel file into a Tables list.
 
         Args:
             path (Path): The Path object pointing to the Excel file.
@@ -65,7 +65,7 @@ class ExcelReader(BaseReader):
             **kwargs: Reserved for future reader-specific configurations.
 
         Returns:
-            tablestack.models.Tables: A collection containing one Table per
+            tablestack.models.Tables: A list containing one Table per
                 sheet in the workbook.
         """
         if _OPENPYXL is None:
