@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import (
+    IO,
     Any,
     Literal,
     overload,
@@ -20,6 +21,24 @@ logger = logging.getLogger(__name__)
 
 class NODEFAULT:
     """Sentinel value indicating that no default has been provided."""
+
+
+def occurrence_keys(headers: Sequence[str]) -> list[tuple[str, int]]:
+    """
+    Returns a list of (header, n) pairs, where n counts earlier occurrences
+    of the same header.  Used to match repeated headers by position.
+
+    Example:
+        >>> occurrence_keys(["a", "b", "a"])
+        [('a', 0), ('b', 0), ('a', 1)]
+    """
+    counts: dict[str, int] = {}
+    keys = []
+    for h in headers:
+        n = counts.get(h, 0)
+        counts[h] = n + 1
+        keys.append((h, n))
+    return keys
 
 
 class Table:
@@ -125,7 +144,9 @@ class Table:
         Args:
             key (Union[IndexType, slice]): An integer to get a row by index,
                 a string to get a column by header name, or a slice to get
-                a new Table with the selected rows.
+                a new Table with the selected rows.  If the header is
+                repeated, the first column with that header is returned
+                (use `columns()` to get all of them).
 
         Returns:
             Union[List[Any], Table]: The requested row or column, or for a
@@ -169,19 +190,21 @@ class Table:
     @classmethod
     def read(
         cls,
-        path: PathType,
+        path: PathType | IO[Any] | Iterable[str],
         format: str | None = None,
         sheet: IndexType = 0,
         **kwargs: Any,
     ) -> Table:
         """
-        Reads a file or directory directly into a Table instance.
+        Reads a file, directory, URL, stream or list of lines into a
+        Table instance.
 
         If `format` is not provided, it is inferred from the path's extension,
         regardless of whether the path points to a file or a directory.
 
         Args:
-            path (PathType): Path to the file or directory.
+            path: Path to a file or directory, URL, readable file-like
+                object or iterable of lines.  See `tablestack.read()`.
             format (Optional[str], optional): Format override.
             sheet (IndexType): Sheet name or number to read.
             **kwargs: Extra parameters passed to the reader.
@@ -259,9 +282,35 @@ class Table:
         for row in rows:
             self.append_row(row)
 
+    def columns(self, header: str) -> list[list[Any]]:
+        """
+        Returns all columns with the given header.
+
+        Useful for tables with repeated headers, where `table[header]` only
+        returns the first matching column.
+
+        Args:
+            header (str): The column header.
+
+        Returns:
+            List[List[Any]]: A list of columns, in the order they appear in
+                the table.
+
+        Raises:
+            KeyError: If `header` is not found in the headers.
+        """
+        indices = [i for i, h in enumerate(self.headers) if h == header]
+        if not indices:
+            raise KeyError(f"Column '{header}' not found in headers.")
+        return [[row[i] for row in self.rows] for i in indices]
+
     def append_table(self, other: Table, merge_headers: bool = False) -> None:
         """
         Appends data from another Table object into this Table.
+
+        Repeated headers are matched by occurrence: the n-th column with a
+        given header in `other` is appended to the n-th column with that
+        header in this table.
 
         Args:
             other (Table): The source Table to append data from.
@@ -274,7 +323,14 @@ class Table:
             ValueError: If merge_headers is False and `other` contains columns
                         not present in this table.
         """
-        new_headers = [h for h in other.headers if h not in self.headers]
+        # Repeated headers are matched by occurrence, i.e. the n-th column
+        # with a given header in `other` maps to the n-th column with that
+        # header in this table
+        self_keys = occurrence_keys(self.headers)
+        other_keys = occurrence_keys(other.headers)
+        existing = set(self_keys)
+        new_keys = [k for k in other_keys if k not in existing]
+        new_headers = [h for h, _ in new_keys]
 
         if new_headers:
             if not merge_headers:
@@ -292,22 +348,41 @@ class Table:
                 new_headers,
             )
             self.headers.extend(new_headers)
+            self_keys.extend(new_keys)
             for row in self.rows:
                 row.extend([None] * len(new_headers))
 
         for other_row in other.rows:
-            row_dict = dict(zip(other.headers, other_row, strict=True))
-            mapped_row = [row_dict.get(h) for h in self.headers]
+            row_dict = dict(zip(other_keys, other_row, strict=True))
+            mapped_row = [row_dict.get(k) for k in self_keys]
             self.rows.append(mapped_row)
 
     def to_dict_list(self) -> list[dict[str, Any]]:
         """
         Converts table into a list of dicts mapping headers to values.
 
+        Repeated headers are mapped to a list with the values of all columns
+        with that header, in column order (including None values).
+
         Returns:
             List[Dict[str, Any]]: A list where each dict represents one row.
         """
-        return [dict(zip(self.headers, row, strict=True)) for row in self.rows]
+        repeated = {h for h, n in occurrence_keys(self.headers) if n > 0}
+        if not repeated:
+            return [
+                dict(zip(self.headers, row, strict=True)) for row in self.rows
+            ]
+
+        dict_list = []
+        for row in self.rows:
+            d: dict[str, Any] = {}
+            for h, value in zip(self.headers, row, strict=True):
+                if h in repeated:
+                    d.setdefault(h, []).append(value)
+                else:
+                    d[h] = value
+            dict_list.append(d)
+        return dict_list
 
     def match_rows(
         self,
@@ -316,6 +391,9 @@ class Table:
     ) -> list:
         """
         Matches rows whose values in the specified columns equals `values`.
+
+        If a column is specified by a repeated header, a row matches if any
+        of the columns with that header equals the value.
 
         Args:
             columns (Union[IndexType, Sequence[IndexType]]): One or more
@@ -334,8 +412,15 @@ class Table:
             columns, values = [columns], [values]
         rows = self.rows
         for col, value in zip(columns, values, strict=True):
-            i = self.headers.index(col) if isinstance(col, str) else col
-            rows = [row for row in rows if row[i] == value]
+            if isinstance(col, str):
+                indices = [i for i, h in enumerate(self.headers) if h == col]
+                if not indices:
+                    raise ValueError(f"Column '{col}' not found in headers.")
+            else:
+                indices = [col]
+            rows = [
+                row for row in rows if any(row[i] == value for i in indices)
+            ]
         return rows
 
     def lookup(
@@ -358,6 +443,8 @@ class Table:
             values (Union[Any, Sequence[Any]]): Corresponding values to look
                 for.  Must have the same length as `columns`.
             outcol (IndexType): Column to return the corresponding value form.
+                If the header is repeated, the first column with that header
+                is used.
             mode (str): If `mode` is:
                 - "unique": Return unique lookup value. Raises LookupError if
                       there is not exact one matching row.

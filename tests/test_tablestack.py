@@ -715,3 +715,330 @@ def test_excel_without_dimensions():
     )
     assert t.headers == ["ID", "Name", "Age"]
     assert t.rows == EXPECTED_ROWS
+
+
+# --- Tests for Reading Sources ---
+
+
+def test_read_file_takes_precedence_over_directory(tmp_path):
+    """An existing file is read even if a directory with its stem exists."""
+    (tmp_path / "data.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "other.csv").write_text("x\n9\n", encoding="utf-8")
+
+    tables = tablestack.read(tmp_path / "data.csv")
+    assert tables.names == ["data"]
+    assert tables.first.rows == [[1, 2]]
+
+    # Without the file, the directory is read
+    (tmp_path / "data.csv").unlink()
+    assert tablestack.read(tmp_path / "data.csv").names == ["other"]
+
+
+CSV_TEXT = "ID;Name\n1;Alice\n2;Bob\n"
+CSV_ROWS = [[1, "Alice"], [2, "Bob"]]
+
+
+def test_read_text_and_binary_streams():
+    """CSV can be read from text and binary streams."""
+    from io import BytesIO
+
+    table = Table.read(StringIO(CSV_TEXT), format="csv")
+    assert table.headers == ["ID", "Name"]
+    assert table.rows == CSV_ROWS
+    assert table.name is None
+
+    table = Table.read(BytesIO("ID;Navn\n1;Åse\n".encode()), format="csv")
+    assert table.rows == [[1, "Åse"]]
+
+    with pytest.raises(ValueError, match="determine format"):
+        tablestack.read(StringIO(CSV_TEXT))
+
+
+def test_read_open_file(tmp_path):
+    """Format and table name are taken from the name of an open file."""
+    path = tmp_path / "people.csv"
+    path.write_text(CSV_TEXT, encoding="utf-8")
+    with open(path, "rb") as f:
+        table = Table.read(f)
+    assert table.name == "people"
+    assert table.rows == CSV_ROWS
+
+
+def test_read_lines():
+    """Lists of lines are read as CSV, with or without line endings."""
+    table = Table.read(["ID;Name", "1;Alice", "2;Bob"])
+    assert table.rows == CSV_ROWS
+    table = Table.read(CSV_TEXT.splitlines(keepends=True))
+    assert table.rows == CSV_ROWS
+    table = Table.read(iter(["ID,Name", "1,Alice", "2,Bob"]), format="csv")
+    assert table.rows == CSV_ROWS
+
+
+def test_read_excel_stream():
+    """Excel files can be read from binary streams, but not text streams."""
+    from io import BytesIO
+
+    data = FILE_EXCEL.read_bytes()
+    tables = tablestack.read(BytesIO(data), format="xlsx")
+    assert tables.names == tablestack.read(FILE_EXCEL).names
+
+    with pytest.raises(ValueError, match="binary stream"):
+        tablestack.read(StringIO("abc"), format="xlsx")
+
+
+def test_read_file_url(tmp_path):
+    """file: URLs are read as local paths."""
+    path = tmp_path / "people.csv"
+    path.write_text(CSV_TEXT, encoding="utf-8")
+    table = Table.read(path.as_uri())
+    assert table.name == "people"
+    assert table.rows == CSV_ROWS
+
+
+def test_read_http_url(tmp_path):
+    """Files are fetched from http(s) URLs."""
+    import functools
+    import http.server
+    import threading
+
+    (tmp_path / "people.csv").write_text(CSV_TEXT, encoding="utf-8")
+    handler = functools.partial(
+        http.server.SimpleHTTPRequestHandler, directory=str(tmp_path)
+    )
+    handler.log_message = lambda *args: None  # type: ignore[attr-defined]
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/people.csv"
+        table = Table.read(url)
+        assert table.name == "people"
+        assert table.rows == CSV_ROWS
+
+        with pytest.raises(OSError):
+            Table.read(url.replace("people", "missing"))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_read_stream_with_path_only_reader():
+    """Streams are copied to a temporary file for path-only readers."""
+    from tablestack.readers.base import BaseReader
+    from tablestack.registry import FORMAT_REGISTRY
+
+    class TSVReader(BaseReader):
+        def read(self, path, **kwargs):
+            assert isinstance(path, Path)
+            headers, *rows = (
+                ln.split("\t") for ln in path.read_text().splitlines()
+            )
+            return Tables([Table(path.stem, headers, rows)])
+
+    FORMAT_REGISTRY["tsv"] = {"reader": TSVReader, "writer": None}
+    try:
+        table = Table.read(["a\tb", "1\t2"], format="tsv")
+        assert table.rows == [["1", "2"]]
+    finally:
+        del FORMAT_REGISTRY["tsv"]
+
+
+def test_read_invalid_source_type():
+    """Unsupported source types raise TypeError."""
+    with pytest.raises(TypeError):
+        tablestack.read(42)  # type: ignore[arg-type]
+
+
+# --- Tests for CSV Dialect Detection ---
+
+
+@pytest.mark.parametrize("delimiter", [",", ";", "\t", " "])
+def test_csv_sniff_delimiters(delimiter):
+    """Commonly used delimiters are detected."""
+    rows = [["ID", "Name", "Age"], ["1", "Alice", "32"], ["2", "Bob", "33"]]
+    text = "\n".join(delimiter.join(row) for row in rows) + "\n"
+    table = Table.read(StringIO(text), format="csv")
+    assert table.headers == ["ID", "Name", "Age"]
+    assert table.rows == [[1, "Alice", 32], [2, "Bob", 33]]
+
+
+def test_csv_sniff_quoted_text():
+    """Quoted text containing delimiters is handled."""
+    from tablestack.readers.csv_reader import csvsniff
+
+    text = (
+        "@id;title;description\n"
+        'ex:a;"A, B and C";"Values: 1, 2; and 3"\n'
+        'ex:b;Plain;"He said ""hi"", twice"\n'
+    )
+    dialect = csvsniff(text)
+    assert dialect.delimiter == ";"
+    assert dialect.quotechar == '"'
+
+    table = Table.read(StringIO(text), format="csv", infer_types=False)
+    assert table.headers == ["@id", "title", "description"]
+    assert table.rows == [
+        ["ex:a", "A, B and C", "Values: 1, 2; and 3"],
+        ["ex:b", "Plain", 'He said "hi", twice'],
+    ]
+
+
+def test_csvsniff_ignores_truncated_last_line():
+    """The last line of an incomplete sample is ignored."""
+    from tablestack.readers.csv_reader import csvsniff
+
+    assert csvsniff("a,b\n1,2\n3").delimiter == ","
+    assert csvsniff("a;b\r\n1;2\r\n").delimiter == ";"
+    with pytest.raises(Exception, match="No complete line"):
+        csvsniff("a,b,c")
+    assert csvsniff("a,b,c", complete=True).delimiter == ","
+
+
+def test_csv_explicit_dialect_is_not_overridden():
+    """A given dialect is used instead of sniffing."""
+    import csv
+
+    text = "a;b\n1;2\n"
+    table = Table.read(
+        StringIO(text), format="csv", dialect=csv.excel, infer_types=False
+    )
+    assert table.headers == ["a;b"]
+    assert table.rows == [["1;2"]]
+
+
+# --- Tests for Repeated Headers ---
+
+
+def make_repeated() -> Table:
+    """Returns a table with repeated headers."""
+    return Table(
+        "r",
+        ["@id", "@type", "@type", "name"],
+        [["a", "T1", "T2", "A"], ["b", "T3", None, "B"]],
+    )
+
+
+def test_repeated_headers_indexing():
+    """t[header] gives the first column, columns() all of them."""
+    t = make_repeated()
+    assert t["@type"] == ["T1", "T3"]
+    assert t.columns("@type") == [["T1", "T3"], ["T2", None]]
+    assert t.columns("name") == [["A", "B"]]
+    with pytest.raises(KeyError):
+        t.columns("missing")
+
+
+def test_repeated_headers_to_dict_list():
+    """Repeated headers map to lists of values."""
+    assert make_repeated().to_dict_list() == [
+        {"@id": "a", "@type": ["T1", "T2"], "name": "A"},
+        {"@id": "b", "@type": ["T3", None], "name": "B"},
+    ]
+    out = cast(str, tablestack.write(make_repeated(), format="json"))
+    assert '"@type": [' in out
+
+
+def test_repeated_headers_match_rows_and_lookup():
+    """Matching on a repeated header matches any of its columns."""
+    t = make_repeated()
+    assert t.match_rows("@type", "T2") == [["a", "T1", "T2", "A"]]
+    assert t.lookup("@type", "T3", "name") == ["B"]
+    assert t.lookup("@id", "a", "@type", mode="unique") == "T1"
+    with pytest.raises(ValueError):
+        t.match_rows("missing", 1)
+
+
+def test_repeated_headers_append_and_merge():
+    """Repeated headers are matched by occurrence."""
+    other = Table(
+        "o", ["@type", "@id", "@type", "@type"], [["X", "c", "Y", "Z"]]
+    )
+
+    t = make_repeated()
+    with pytest.raises(ValueError, match="Unrecognized headers"):
+        t.append_table(other)
+    t.append_table(other, merge_headers=True)
+    assert t.headers == ["@id", "@type", "@type", "name", "@type"]
+    assert t.rows[-1] == ["c", "X", "Y", None, "Z"]
+    assert t.rows[0] == ["a", "T1", "T2", "A", None]
+
+    merged = Tables([make_repeated(), other]).merge()
+    assert merged.headers == t.headers
+    assert merged.rows == t.rows
+
+
+def test_repeated_headers_roundtrip_csv(tmp_path):
+    """Repeated headers survive writing and reading CSV."""
+    path = tmp_path / "r.csv"
+    make_repeated().write(path)
+    t = Table.read(path)
+    assert t.headers == make_repeated().headers
+    assert t.to_dict_list() == make_repeated().to_dict_list()
+
+
+def test_csv_sniff_doubled_quotes_after_sample():
+    """Doubled quotes beyond the sniffed sample are parsed correctly."""
+    filler = "".join(f'r{i},"text, with comma"\n' for i in range(300))
+    text = "id,text\n" + filler + 'last,"He said ""hi"", twice"\n'
+    table = Table.read(StringIO(text), format="csv", infer_types=False)
+    assert table.rows[-1] == ["last", 'He said "hi", twice']
+
+
+def capture_warnings(logger_name: str) -> tuple[StringIO, Any]:
+    """Captures warnings from the given logger.  Returns (buffer, cleanup)."""
+    buffer = StringIO()
+    handler = logging.StreamHandler(buffer)
+    handler.setLevel(logging.WARNING)
+    logger = logging.getLogger(logger_name)
+    logger.addHandler(handler)
+    return buffer, lambda: logger.removeHandler(handler)
+
+
+def test_csv_single_column_no_warning():
+    """Single-column CSV files are read without a sniffing warning."""
+    buffer, cleanup = capture_warnings("tablestack.readers.csv_reader")
+    try:
+        table = Table.read(["name", "Alice", '"Bob, Jr."'])
+    finally:
+        cleanup()
+    assert table.headers == ["name"]
+    assert table.rows == [["Alice"], ["Bob, Jr."]]
+    assert "Could not sniff" not in buffer.getvalue()
+
+
+def test_file_and_directory_conflict_warnings(tmp_path):
+    """Writing and reading warn if both a file and a split directory exist."""
+    a = Table("a", ["x", "y"], [[1, 2]])
+    b = Table("b", ["x", "y"], [[3, 4]])
+    path = tmp_path / "data.csv"
+
+    buffer, cleanup = capture_warnings("tablestack.io")
+    try:
+        tablestack.write(a, path)
+        assert "exists" not in buffer.getvalue()
+
+        # Splitting into data/ while data.csv exists
+        tablestack.write(Tables([a, b]), path)
+        assert "will take precedence over the directory" in buffer.getvalue()
+
+        # Reading with both present
+        assert tablestack.read(path).names == ["data"]
+        assert "Both" in buffer.getvalue()
+
+        # Writing data.csv while data/ exists
+        buffer.truncate(0)
+        tablestack.write(b, path)
+        assert "from an earlier write exists" in buffer.getvalue()
+
+        # No warnings once the directory is gone
+        for f in (tmp_path / "data").iterdir():
+            f.unlink()
+        (tmp_path / "data").rmdir()
+        buffer.truncate(0)
+        buffer.seek(0)
+        tablestack.write(b, path)
+        assert tablestack.read(path).first.rows == [[3, 4]]
+        assert buffer.getvalue() == ""
+    finally:
+        cleanup()
