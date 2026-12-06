@@ -8,6 +8,16 @@ from tablestack import Table, Tables, read, write, infer_and_cast_types
 ```
 
 
+Package attributes
+------------------
+
+### `tablestack.__version__`
+
+The version of the installed package as a string, e.g. `"0.2.0"`.  It is
+derived from the git tag when the package is built.  Development builds
+have versions such as `"0.2.1.dev3+g1a2b3c4"`.
+
+
 Functions
 ---------
 

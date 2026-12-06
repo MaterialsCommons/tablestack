@@ -123,6 +123,43 @@ way as CI does, run:
 uv run zensical build --strict
 ```
 
+### Making a release
+
+The package version is not written in `pyproject.toml`.  It is derived
+from the latest git tag by [hatch-vcs](https://github.com/ofek/hatch-vcs).
+To make a release:
+
+1. Make sure CI passes on `main`.
+2. On GitHub, go to **Releases → Draft a new release** and create a new
+   tag following [semantic versioning](https://semver.org/) with a `v`
+   prefix, e.g. `v0.2.0`.
+3. Publish the release.  The *Publish to PyPI* workflow then builds and
+   uploads `tablestack 0.2.0` to PyPI.
+
+Builds from commits that are not tagged get a development version such
+as `0.2.1.dev3+g1a2b3c4`, which cannot be uploaded to PyPI.  To see the
+version of your current checkout, run:
+
+```shell
+uvx hatch version
+```
+
+(`uv version` does not work with versions derived from git.)
+
+In Python, the installed version is available as `tablestack.__version__`:
+
+```python
+>>> import tablestack
+>>> tablestack.__version__
+'0.2.0'
+```
+
+`__version__` is read with `importlib.metadata` from the metadata
+recorded when the package was installed.  For editable installs it is
+updated when you reinstall, e.g. by running `uv sync`.  When running
+directly from a source tree that has never been installed, `__version__`
+is `"0.0.0+unknown"`.
+
 
 Verifying the installation
 --------------------------
