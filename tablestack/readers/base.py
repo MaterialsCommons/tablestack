@@ -16,15 +16,25 @@ logger = logging.getLogger(__name__)
 class BaseReader(ABC):
     """
     Abstract base class for all file readers.
+
+    Attributes:
+        supports_streams (bool): Whether `read()` also accepts readable
+            file-like objects.  If False, `tablestack.read()` copies streams,
+            URLs and lists of lines to a temporary file before calling
+            `read()`.
     """
+
+    supports_streams: bool = False
 
     @abstractmethod
     def read(self, path: Path, **kwargs: Any) -> Tables:
         """
-        Reads a file from disk into a Tables list.
+        Reads a file into a Tables list.
 
         Args:
             path (Path): The Path object pointing to the file to be read.
+                Readers with `supports_streams` set to True must also accept
+                a readable file-like object in text or binary mode.
             **kwargs: Format-specific parameters (e.g., delimiter for CSV).
 
         Returns:

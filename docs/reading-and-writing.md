@@ -16,9 +16,10 @@ Supported formats
 | JSON     | `.json`           | ✘    | ✔     | ✔                        | –          |
 | Markdown | `.md`             | ✘    | ✔     | ✔                        | –          |
 
-The format is inferred from the extension of the path.  It can be
-overridden with the `format` argument, which is required when the path
-has no extension or when writing to a string.
+The format is inferred from the extension of the path (or of the URL or
+stream name when reading).  It can be overridden with the `format`
+argument, which is required when the format cannot be inferred, e.g. for
+a path without extension, an unnamed stream or when writing to a string.
 
 Requesting an unsupported format raises `ValueError`, e.g.
 `Unsupported format for reading: 'md'`.
@@ -28,7 +29,7 @@ Reading
 -------
 
 ```python
-tablestack.read(path, format=None, sheets=None, **kwargs) -> Tables
+tablestack.read(path, format=None, sheets=None, timeout=30, **kwargs) -> Tables
 ```
 
 `read()` **always returns a `Tables` list**, even if the source
@@ -60,6 +61,38 @@ of the tables, in the given order:
 tables = tablestack.read("workbook.xlsx", sheets=["Simple Data", 0])
 ```
 
+### Reading from URLs, streams and lists of lines
+
+Besides local paths, `read()`, `Table.read()` and `Tables.read()` accept:
+
+* **URLs**, e.g. `"https://example.com/data.csv"`.  The file is fetched
+  with `urllib` from the standard library, with a timeout of `timeout`
+  seconds (default 30).  The format and table name are taken from the URL
+  path.  `file:` URLs are treated as local paths.  Failing requests raise
+  an `OSError` (`urllib.error.URLError` or `HTTPError`).
+* **Readable file-like objects**, in text or binary mode.  If the stream
+  has a `name` (like an open file), the format and table name are taken
+  from it; otherwise pass `format`, and the table is unnamed.  Binary CSV
+  streams are decoded with `encoding`.  Excel requires a binary stream.
+* **Iterables of lines** (strings), with or without line endings.  The
+  format defaults to CSV.
+
+```python
+from io import BytesIO, StringIO
+
+table = Table.read("https://example.com/people.csv")
+table = Table.read(StringIO("ID;Name\n1;Alice\n"), format="csv")
+tables = tablestack.read(BytesIO(xlsx_bytes), format="xlsx")
+table = Table.read(["ID,Name", "1,Alice", "2,Bob"])
+
+with open("people.csv", "rb") as f:
+    table = Table.read(f)  # format and name "people" from f.name
+```
+
+Strings are interpreted as URLs if they start with a URI scheme of at
+least two characters followed by a colon (so `C:\data.csv` is still a
+path).  The content of URLs and streams is read into memory.
+
 ### Reading directories
 
 If `path` refers to a directory, all files in it with the matching
@@ -73,16 +106,19 @@ tables = tablestack.read("dataset", format="csv")  # reads dataset/*.csv
 tables = tablestack.read("dataset.csv")  # same, if dataset/ exists
 ```
 
-When given a path such as `dataset.csv`, `read()` first checks whether a
-directory named `dataset` exists.  If it does, the directory is read;
-otherwise the file itself is read.  This makes reading symmetric with
-writing multiple tables to a single-table format (see below).
+When given a path such as `dataset.csv` that does not exist, `read()`
+checks whether a directory named `dataset` exists, and reads it instead.
+This makes reading symmetric with writing multiple tables to a
+single-table format (see below).  An existing file always takes
+precedence over such a directory.
 
-> **Note:** The directory takes precedence regardless of format.  If
-> both `dataset.xlsx` and a directory `dataset/` exist, then
-> `read("dataset.xlsx")` looks for `.xlsx` files inside `dataset/`
-> rather than reading the workbook.  Avoid using the same base name for
-> a file and a directory.
+> **Note:** Writing a single table and then a list of tables to the same
+> path (or the other way round) leaves both `dataset.csv` and
+> `dataset/` behind.  `read("dataset.csv")` then reads the file, which
+> may be the older of the two.  Tablestack logs a warning when writing
+> creates such a conflict and when reading finds one, but does not
+> delete anything.  Remove the one you don't need, or read the directory
+> directly with `read("dataset", format="csv")`.
 
 ### Reader options
 
@@ -92,13 +128,25 @@ Extra keyword arguments are passed on to the format-specific reader.
 
 | Argument        | Default   | Description |
 |-----------------|-----------|-------------|
-| `sniff_dialect` | `True`    | Detect delimiter and quoting with `csv.Sniffer`.  A warning is logged if detection fails, and the default dialect is used. |
+| `sniff_dialect` | `True`    | Detect delimiter and quoting (see below).  Ignored if `dialect` is given. |
+| `sniff_delimiters` | `",;\t "` | Delimiters considered when detecting the dialect: comma, semicolon, tab and space. |
 | `infer_types`   | `True`    | Convert cell strings to native Python types (see [Type inference](#type-inference)). |
-| `encoding`      | `"utf-8"` | File encoding.  A `ValueError` suggesting another encoding is raised on decoding errors. |
+| `encoding`      | `"utf-8"` | Encoding of files and binary streams.  A `ValueError` suggesting another encoding is raised on decoding errors. |
 | *other*         |           | Any argument accepted by `csv.reader()`, e.g. `delimiter=";"`. |
 
 The table name is taken from the file name without extension
 (e.g. `data.csv` → `"data"`), and the first row is used as headers.
+
+The dialect is detected from the first 4096 characters.  `csv.Sniffer`
+is tried first.  If it fails, which often happens when quoted text
+contains delimiters, a fallback counts the fields on each line after
+removing quoted text, and picks the delimiter and quote character that
+give the same (and highest) number of fields on all lines.  If that
+fails too, a warning is logged and the default (comma separated)
+dialect is used.  Files whose header line contains none of the
+delimiters are read as a single column with the default dialect,
+without a warning.  Both functions are available as `sniff()` and
+`csvsniff()` in `tablestack.readers.csv_reader`.
 
 **Excel**
 

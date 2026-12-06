@@ -1,6 +1,7 @@
 """Excel format reader implementation."""
 
 import importlib
+import io
 import logging
 import warnings
 from pathlib import Path
@@ -41,6 +42,8 @@ def _is_empty(value: Any) -> bool:
 
 class ExcelReader(BaseReader):
     """Reads Microsoft Excel (.xlsx, .xlsm) files."""
+
+    supports_streams = True
 
     def _parse_cellrange(
         self, cellrange: str | None
@@ -121,7 +124,7 @@ class ExcelReader(BaseReader):
 
     def read(
         self,
-        path: Path,
+        path: Any,
         infer_types: bool = True,
         cellrange: str | None = None,
         stop_at_empty_row: bool = False,
@@ -132,7 +135,8 @@ class ExcelReader(BaseReader):
         Reads an Excel file into a Tables list.
 
         Args:
-            path (Path): The Path object pointing to the Excel file.
+            path (Path | IO[bytes]): Path to the Excel file, or a readable
+                file-like object in binary mode.
             infer_types (bool, optional): If True, automatically infers and
                 casts data types across all rows. Defaults to True.
             cellrange (str, optional): Only read cells within this range,
@@ -153,8 +157,8 @@ class ExcelReader(BaseReader):
                 sheet in the workbook.
 
         Raises:
-            ValueError: If the file cannot be loaded or `cellrange` is
-                invalid.
+            ValueError: If the file cannot be loaded, `path` is a text
+                stream or `cellrange` is invalid.
         """
         if _OPENPYXL is None:
             raise ImportError(
@@ -163,7 +167,18 @@ class ExcelReader(BaseReader):
                 "'pip install openpyxl'."
             )
 
-        self._validate_path(path)
+        if isinstance(path, Path):
+            self._validate_path(path)
+            source: Any = path
+        else:
+            if isinstance(path.read(0), str):
+                msg = "Excel files must be read from a binary stream."
+                logger.error("%s", msg)
+                raise ValueError(msg)
+            # openpyxl needs a seekable stream
+            seekable = getattr(path, "seekable", lambda: False)()
+            source = path if seekable else io.BytesIO(path.read())
+
         # Validate the cell range before loading the (possibly large) file
         self._parse_cellrange(cellrange)
 
@@ -176,7 +191,7 @@ class ExcelReader(BaseReader):
                 # full workbook model, which is faster, uses less memory and
                 # avoids warnings about unsupported Excel features
                 wb = _OPENPYXL.load_workbook(
-                    path,
+                    source,
                     read_only=True,
                     data_only=True,
                     keep_links=False,

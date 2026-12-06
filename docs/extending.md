@@ -26,6 +26,12 @@ Subclass `tablestack.readers.base.BaseReader` and implement
 and must return a `Tables` list.  `_validate_path()` checks that
 the path exists and is a file.
 
+When reading from a URL, stream or list of lines, `tablestack.read()`
+copies the content to a temporary file and passes its path to the reader.
+Readers that can read file-like objects directly should set the class
+attribute `supports_streams = True`; their `read()` then also receives
+streams (in text or binary mode, as given by the user).
+
 ```python
 from pathlib import Path
 from typing import Any

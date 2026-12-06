@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Any, overload
+from typing import IO, Any, overload
 
 from tablestack.compat import deprecated
 
-from .table import Table
+from .table import Table, occurrence_keys
 
 
 class Tables:
@@ -165,19 +165,21 @@ class Tables:
     @classmethod
     def read(
         cls,
-        path: str | Path,
+        path: str | Path | IO[Any] | Iterable[str],
         format: str | None = None,
         sheets: list | None = None,
         **kwargs: Any,
     ) -> Tables:
         """
-        Reads a file or directory directly into a Tables list instance.
+        Reads a file, directory, URL, stream or list of lines into a
+        Tables list instance.
 
         If `format` is not provided, it is inferred from the path's extension,
         regardless of whether the path points to a file or a directory.
 
         Args:
-            path (Union[str, Path]): Path to the file or directory.
+            path: Path to a file or directory, URL, readable file-like
+                object or iterable of lines.  See `tablestack.read()`.
             format (Optional[str], optional): Format override.
             sheets (Union[str, int]): Name or number of selected sheets to
                 load.
@@ -274,7 +276,9 @@ class Tables:
         Merges all tables in the list into a single, combined Table.
 
         Columns present in some tables but missing in others are dynamically
-        filled with None values.
+        filled with None values.  Repeated headers are matched by
+        occurrence, i.e. the n-th column with a given header in each table
+        ends up in the same column.
 
         Args:
             merged_name (str, optional): The name for the newly merged table.
@@ -283,17 +287,23 @@ class Tables:
         Returns:
             Table: A new Table containing all row data aligned to one schema.
         """
-        all_headers: list[str] = []
+        # Repeated headers are matched by occurrence
+        all_keys: list[tuple[str, int]] = []
+        seen: set[tuple[str, int]] = set()
         for table in self._tables:
-            for header in table.headers:
-                if header not in all_headers:
-                    all_headers.append(header)
+            for key in occurrence_keys(table.headers):
+                if key not in seen:
+                    seen.add(key)
+                    all_keys.append(key)
 
-        merged_table = Table(name=merged_name, headers=all_headers)
+        merged_table = Table(
+            name=merged_name, headers=[h for h, _ in all_keys]
+        )
         for table in self._tables:
+            keys = occurrence_keys(table.headers)
             for row in table.rows:
-                row_dict = dict(zip(table.headers, row, strict=True))
-                merged_row = [row_dict.get(h) for h in all_headers]
+                row_dict = dict(zip(keys, row, strict=True))
+                merged_row = [row_dict.get(k) for k in all_keys]
                 merged_table.rows.append(merged_row)
 
         return merged_table

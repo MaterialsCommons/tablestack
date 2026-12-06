@@ -25,20 +25,23 @@ have versions such as `"0.2.1.dev3+g1a2b3c4"`.
 Functions
 ---------
 
-### `tablestack.read(path, format=None, sheets=None, **kwargs) -> Tables`
+### `tablestack.read(path, format=None, sheets=None, timeout=30, **kwargs) -> Tables`
 
-Reads a file or directory into a `Tables` list.
+Reads a file, directory, URL, stream or list of lines into a `Tables`
+list.
 
 | Parameter | Type                  | Description |
 |-----------|-----------------------|-------------|
-| `path`    | `str \| Path`         | File or directory to read.  For `name.ext`, a directory `name/` takes precedence if it exists. |
-| `format`  | `str \| None`         | Format identifier (e.g. `"csv"`, `"xlsx"`).  Inferred from the extension of `path` if omitted. |
+| `path`    | `str \| Path \| IO \| Iterable[str]` | File or directory, URL, readable file-like object (text or binary) or iterable of lines.  If `name.ext` does not exist, a directory `name/` is read instead.  See [Reading from URLs, streams and lists of lines](reading-and-writing.md#reading-from-urls-streams-and-lists-of-lines). |
+| `format`  | `str \| None`         | Format identifier (e.g. `"csv"`, `"xlsx"`).  Inferred from the extension of the path, URL or stream name if omitted.  Lists of lines default to `"csv"`. |
 | `sheets`  | `list \| None`        | Names and/or indices of the tables to keep, in the given order.  All tables if omitted. |
+| `timeout` | `float`               | Timeout in seconds when fetching a URL. |
 | `**kwargs`|                       | Passed to the format-specific reader. |
 
-Raises `FileNotFoundError` if the path does not exist and `ValueError` if
-the format cannot be determined or is not supported, if a directory
-contains no matching files, or if parsing fails.
+Raises `FileNotFoundError` if the path does not exist, `OSError` if a URL
+cannot be fetched, `TypeError` for unsupported source types, and
+`ValueError` if the format cannot be determined or is not supported, if a
+directory contains no matching files, or if parsing fails.
 
 ### `tablestack.write(data, path=None, format=None, sheet=None, **kwargs) -> str | None`
 
@@ -79,7 +82,7 @@ A single two-dimensional dataset.
 | Method              | Description |
 |---------------------|-------------|
 | `t[i]`              | Row `i` (integer key). |
-| `t[name]`           | Column `name` as a list (string key).  `KeyError` if missing. |
+| `t[name]`           | Column `name` as a list (string key).  The first one if the header is repeated.  `KeyError` if missing. |
 | `t[start:stop:step]`| New `Table` with the same name and headers and copies of the selected rows. |
 | `iter(t)`           | Iterates over rows. |
 | `str(t)`            | Aligned Markdown representation. |
@@ -89,7 +92,8 @@ A single two-dimensional dataset.
 
 **`Table.read(path, format=None, sheet=0, **kwargs) -> Table`**
 
-Reads a single table from a file or directory.  `sheet` selects the
+Reads a single table from any source accepted by `tablestack.read()`.
+`sheet` selects the
 table by name or index (`0` by default).  Raises `ValueError` if more
 than one table would be returned.
 
@@ -112,17 +116,25 @@ Appends several rows, validating each one.
 Appends the rows of another table, matching values by column name.
 Columns missing from `other` are filled with `None`.  If `other` has
 columns not present in this table, raises `ValueError` unless
-`merge_headers=True`, in which case the columns are added.
+`merge_headers=True`, in which case the columns are added.  Repeated
+headers are matched by occurrence.
+
+**`columns(header) -> list[list[Any]]`**
+
+Returns all columns with the given header, which is useful for repeated
+headers.  `KeyError` if missing.
 
 **`to_dict_list() -> list[dict[str, Any]]`**
 
-Returns the rows as a list of `{header: value}` dictionaries.
+Returns the rows as a list of `{header: value}` dictionaries.  Repeated
+headers map to a list of the values of all their columns.
 
 **`match_rows(columns, values) -> list`**
 
 Returns rows where each of `columns` (names or indices) equals the
 corresponding value in `values`.  A single column/value pair may be given
-as scalars.  Raises `ValueError` for unknown column names and
+as scalars.  For a repeated header, any of its columns may match.
+Raises `ValueError` for unknown column names and
 `IndexError` for out-of-range column indices.
 
 **`lookup(columns, values, outcol, mode="all", default=NODEFAULT) -> Any`**
@@ -197,6 +209,7 @@ Removes a table by index or name.  Raises `KeyError`, `IndexError` or
 
 Returns a new table with the rows of all tables, using the union of all
 headers (in order of first appearance) and `None` for missing values.
+Repeated headers are matched by occurrence.
 
 ### Deprecated methods
 

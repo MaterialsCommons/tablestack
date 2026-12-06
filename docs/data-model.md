@@ -41,7 +41,7 @@ t = Table("people", ["ID", "Name", "Age"], [(1, "Alice", 32), (2, "Bob", 33)])
 | Expression     | Returns                                   |
 |----------------|-------------------------------------------|
 | `t[0]`         | Row 0 as a list.                          |
-| `t["Name"]`    | Column `Name` as a list.                  |
+| `t["Name"]`    | Column `Name` as a list (the first one, if the header is repeated). |
 | `t[1:3]`       | New `Table` with rows 1 and 2.            |
 | `for row in t` | Iterates over rows.                       |
 
@@ -78,7 +78,8 @@ t.append_table(other, merge_headers=False)
 ```
 
 Rows from `other` are appended to `t`, with values matched **by column
-name**, so the column order of `other` does not matter.  Columns in `t`
+name**, so the column order of `other` does not matter.  Repeated headers
+are matched by occurrence (see [Repeated headers](#repeated-headers)).  Columns in `t`
 that are missing from `other` are filled with `None`.
 
 If `other` has columns that `t` does not have:
@@ -148,10 +149,39 @@ If `default` is given and no rows match, `default` is returned instead
 [{'ID': 1, 'Name': 'Alice', 'Age': 32}, ...]
 ```
 
+The JSON writer uses the same representation.
+
 `str(t)` returns an aligned Markdown table preceded by a `## <name>`
 heading (if the table has a name); `None` values are shown as empty
 cells.  `repr(t)` gives a short summary such as
 `<Table(name='p', columns=3, rows=3)>`.
+
+### Repeated headers
+
+Headers may be repeated, e.g. to give a resource several types with
+the columns `@type, @type`.  Repeated headers are preserved when reading
+and writing, and handled as follows:
+
+| Operation                          | Behaviour for a repeated header |
+|------------------------------------|---------------------------------|
+| `t["@type"]`                       | First column with that header.  |
+| `t.columns("@type")`               | List of all columns with that header. |
+| `t.to_dict_list()` and JSON output | List of the values of all the columns, in column order and including `None`. |
+| `match_rows()` and `lookup()`      | A row matches if any of the columns equals the value.  As `outcol` in `lookup()`, the first column is used. |
+| `append_table()` and `Tables.merge()` | Columns are matched by occurrence: the n-th `@type` column of one table matches the n-th `@type` column of the other.  Extra occurrences are new columns. |
+
+```python
+>>> t = Table("r", ["@id", "@type", "@type"],
+...           [["a", "T1", "T2"], ["b", "T3", None]])
+>>> t["@type"]
+['T1', 'T3']
+>>> t.columns("@type")
+[['T1', 'T3'], ['T2', None]]
+>>> t.to_dict_list()
+[{'@id': 'a', '@type': ['T1', 'T2']}, {'@id': 'b', '@type': ['T3', None]}]
+>>> t.lookup("@type", "T2", "@id")
+['a']
+```
 
 ### Reading and writing
 
