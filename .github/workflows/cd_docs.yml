@@ -1,6 +1,7 @@
 name: Deploy documentation
 
 on:
+  workflow_dispatch:  # Enables manual runs
   push:
     branches: [ "main" ]
     paths:
@@ -9,7 +10,6 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/cd_docs.yml"
-  workflow_dispatch:
 
 # Allow only one concurrent deployment, but do not cancel a deployment
 # that is already in progress

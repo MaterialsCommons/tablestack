@@ -1,9 +1,11 @@
 name: CI Tests
 
 on:
+  workflow_dispatch:  # Enables manual runs
   pull_request:
   push:
     branches: [ "main", "push-action/**" ]
+
 
 jobs:
 
