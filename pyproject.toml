@@ -48,7 +48,7 @@ docs = [
 dev = [
     "tablestack[testing,docs]",
     "pre-commit==4.6.2",
-    "ruff==0.17.3",
+    "ruff==0.17.6",
 ]
 
 [build-system]
