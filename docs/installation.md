@@ -14,7 +14,8 @@ Optional extras
 |-----------|--------------------------------------------|----------------------------------|
 | `excel`   | `openpyxl`                                 | Reading/writing `.xlsx`/`.xlsm`  |
 | `testing` | `excel` + `pytest`, `pytest-cov`           | Running the test suite           |
-| `dev`     | `testing` + `pre-commit`, `ruff`           | Development of Tablestack itself |
+| `docs`    | `zensical`                                 | Building the documentation       |
+| `dev`     | `testing` + `docs` + `pre-commit`, `ruff`  | Development of Tablestack itself |
 
 
 Installing with uv
@@ -101,6 +102,25 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install
 pytest
+```
+
+### Building the documentation
+
+The documentation in `docs/` is built with [Zensical](https://zensical.org)
+using the configuration in `mkdocs.yml`.  It is deployed to
+<https://materialscommons.github.io/tablestack/> on every push to `main`.
+
+To preview the documentation locally with live reload, run:
+
+```shell
+uv run zensical serve
+```
+
+and open <http://localhost:8000/>.  To check for broken links the same
+way as CI does, run:
+
+```shell
+uv run zensical build --strict
 ```
 
 

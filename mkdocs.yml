@@ -1,0 +1,62 @@
+# Documentation site configuration, built with Zensical (https://zensical.org),
+# which reads the MkDocs configuration format.
+#   Preview locally: uv run zensical serve
+#   Build:           uv run zensical build --strict
+
+site_name: Tablestack
+site_description: Abstraction for a stack of tables.
+site_url: https://materialscommons.github.io/tablestack/
+repo_url: https://github.com/MaterialsCommons/tablestack
+repo_name: MaterialsCommons/tablestack
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 SINTEF
+
+docs_dir: docs
+
+# Fail the build on warnings such as broken links and anchors
+strict: true
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Getting started: getting-started.md
+  - Reading and writing: reading-and-writing.md
+  - Data model: data-model.md
+  - API reference: api-reference.md
+  - Extending Tablestack: extending.md
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - content.action.edit
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences

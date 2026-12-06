@@ -41,7 +41,7 @@ pip install "tablestack[excel]"   # with Excel support
 pip install "tablestack[excel] @ git+https://github.com/MaterialsCommons/tablestack.git"
 ```
 
-For a development setup, see [docs/installation.md](https://github.com/MaterialsCommons/tablestack/blob/main/docs/installation.md#development-installation).
+For a development setup, see [Development installation](https://materialscommons.github.io/tablestack/installation/#development-installation).
 
 
 Quick example
@@ -68,17 +68,17 @@ print(book["people"].lookup("Name", "Bob", "Age", mode="unique"))  # 33
 
 Documentation
 -------------
-The full documentation is in the [docs](https://github.com/MaterialsCommons/tablestack/blob/main/docs/index.md) folder:
+The full documentation is available at <https://materialscommons.github.io/tablestack/>:
 
-* [Installation](https://github.com/MaterialsCommons/tablestack/blob/main/docs/installation.md) – uv, pip, optional extras and
+* [Installation](https://materialscommons.github.io/tablestack/installation/) – uv, pip, optional extras and
   development setup
-* [Getting started](https://github.com/MaterialsCommons/tablestack/blob/main/docs/getting-started.md) – a short tour of the package
-* [Reading and writing](https://github.com/MaterialsCommons/tablestack/blob/main/docs/reading-and-writing.md) – formats,
+* [Getting started](https://materialscommons.github.io/tablestack/getting-started/) – a short tour of the package
+* [Reading and writing](https://materialscommons.github.io/tablestack/reading-and-writing/) – formats,
   directories, sheet selection and type inference
-* [Data model](https://github.com/MaterialsCommons/tablestack/blob/main/docs/data-model.md) – the `Table` and `Tables` classes
-* [API reference](https://github.com/MaterialsCommons/tablestack/blob/main/docs/api-reference.md) – all public functions, classes
+* [Data model](https://materialscommons.github.io/tablestack/data-model/) – the `Table` and `Tables` classes
+* [API reference](https://materialscommons.github.io/tablestack/api-reference/) – all public functions, classes
   and methods
-* [Extending Tablestack](https://github.com/MaterialsCommons/tablestack/blob/main/docs/extending.md) – adding new file formats
+* [Extending Tablestack](https://materialscommons.github.io/tablestack/extending/) – adding new file formats
 
 
 License

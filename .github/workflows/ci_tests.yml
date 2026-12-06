@@ -54,3 +54,22 @@ jobs:
 
     - name: Run tests with pytest
       run: uv run pytest
+
+  docs:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@v7
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v10
+      with:
+        python-version: '3.14'
+
+    - name: Install dependencies
+      run: uv sync --locked --extra docs
+
+    # Fails on broken links and anchors (strict mode)
+    - name: Build documentation
+      run: uv run zensical build --strict
