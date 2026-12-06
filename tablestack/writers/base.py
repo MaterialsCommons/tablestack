@@ -37,13 +37,13 @@ class BaseWriter(ABC):
 
     def _ensure_tables(self, data: Table | Tables) -> Tables:
         """
-        Helper method to normalize inputs to a Tables collection.
+        Helper method to normalize inputs to a Tables list.
 
         Args:
-            data (Union[Table, Tables]): A single table or collection.
+            data (Union[Table, Tables]): A single table or a list of tables.
 
         Returns:
-            Tables: A valid Tables collection.
+            Tables: A valid Tables list.
         """
         if isinstance(data, Table):
             collection = Tables()

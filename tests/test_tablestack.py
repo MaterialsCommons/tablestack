@@ -137,7 +137,7 @@ def test_symmetric_read_write_directory_workflow():
 # --- Tests for Readers using Unified Real Files ---
 
 
-def test_csv_returns_tables_collection():
+def test_csv_returns_tables_list():
     """Verify standard CSV files read and infer complex types."""
     result = tablestack.read(FILE_CSV)
 
@@ -424,7 +424,7 @@ def test_tables_slicing():
     assert ts[::-1].names == ["S3", "S2", "S1"]
     assert ts[5:].names == []
 
-    # The slice is a new collection; changing it leaves the original intact
+    # The slice is a new list; changing it leaves the original intact
     sub.remove("S2")
     assert ts.names == ["S1", "S2", "S3"]
 

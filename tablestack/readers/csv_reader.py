@@ -54,7 +54,7 @@ class CSVReader(BaseReader):
         **kwargs: Any,
     ) -> tablestack.models.Tables:
         """
-        Reads a CSV file into a Tables collection containing exactly one Table.
+        Reads a CSV file into a Tables list containing exactly one Table.
 
         Args:
             path (Path): The Path object pointing to the CSV file.
@@ -68,7 +68,7 @@ class CSVReader(BaseReader):
                 delimiter).
 
         Returns:
-            tablestack.models.Tables: A collection containing a single Table
+            tablestack.models.Tables: A list containing a single Table
                 representing the CSV.
         """
         self._validate_path(path)

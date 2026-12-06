@@ -4,8 +4,12 @@ API reference
 The public API is exported from the top-level `tablestack` package:
 
 ```python
-from tablestack import Table, Tables, read, write, infer_and_cast_types
+from tablestack import Table, Tables, read, write
 ```
+
+Lower-level utilities are available from submodules, see
+[Module `tablestack.utils`](#module-tablestackutils) and
+[Module `tablestack.registry`](#module-tablestackregistry).
 
 
 Package attributes
@@ -23,7 +27,7 @@ Functions
 
 ### `tablestack.read(path, format=None, sheets=None, **kwargs) -> Tables`
 
-Reads a file or directory into a `Tables` collection.
+Reads a file or directory into a `Tables` list.
 
 | Parameter | Type                  | Description |
 |-----------|-----------------------|-------------|
@@ -45,20 +49,14 @@ Writes a `Table` or `Tables` to a file, or serialises it to a string.
 | `data`    | `Table \| Tables`     | Data to write. |
 | `path`    | `str \| Path \| None` | Destination.  If `None`, the serialised string is returned. |
 | `format`  | `str \| None`         | Format identifier.  Inferred from `path` if omitted; required if `path` is `None`. |
-| `sheet`   | `str \| int \| None`  | Write only this table from a `Tables` collection. |
+| `sheet`   | `str \| int \| None`  | Write only this table from a `Tables` list. |
 | `**kwargs`|                       | Passed to the format-specific writer. |
 
 Returns the serialised string if `path` is `None`, otherwise `None`.
 
-Writing a `Tables` collection to a file in a format that supports only one
+Writing a `Tables` list to a file in a format that supports only one
 table per file (CSV) creates a directory named after the file stem with
 one file per table.
-
-### `tablestack.infer_and_cast_types(table) -> Table`
-
-Converts string cells of `table` in place to `None`, `bool`, `int` or
-`float` where they match the corresponding pattern, and returns the same
-table.  See [Type inference](reading-and-writing.md#type-inference).
 
 
 class `Table`
@@ -146,7 +144,7 @@ class `Tables`
 
 `tablestack.Tables(tables=None)`
 
-An ordered collection of `Table` objects.
+An ordered list of `Table` objects.
 
 ### Properties
 
@@ -179,7 +177,7 @@ Same as `tablestack.read()`.
 
 **`write(path=None, format=None, **kwargs) -> str | None`**
 
-Writes the collection.  Same semantics as `tablestack.write()`.
+Writes the list of tables.  Same semantics as `tablestack.write()`.
 
 **`get(name) -> Table`**
 
@@ -187,7 +185,7 @@ Returns the first table named `name`.  Raises `KeyError` if not found.
 
 **`append(table) -> None`**
 
-Appends a `Table`, or all tables of a `Tables` collection.  Raises
+Appends a `Table`, or all tables of another `Tables` list.  Raises
 `TypeError` for other types.
 
 **`remove(key) -> None`**
@@ -214,6 +212,21 @@ The following old method names still work but emit a
 
 Note that `Table.append_table()` (on a single `Table`) is *not*
 deprecated.
+
+
+Module `tablestack.utils`
+-------------------------
+
+### `tablestack.utils.infer_and_cast_types(table) -> Table`
+
+Converts string cells of `table` in place to `None`, `bool`, `int` or
+`float` where they match the corresponding pattern, and returns the same
+table.  The readers call it automatically unless `infer_types=False` is
+given.  See [Type inference](reading-and-writing.md#type-inference).
+
+```python
+from tablestack.utils import infer_and_cast_types
+```
 
 
 Module `tablestack.registry`

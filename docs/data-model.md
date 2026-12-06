@@ -4,7 +4,7 @@ Data model
 Tablestack has two data classes:
 
 * `Table` – a single two-dimensional dataset.
-* `Tables` – an ordered collection of `Table` objects.
+* `Tables` – an ordered list of `Table` objects.
 
 Both are available from the top-level package:
 
@@ -166,7 +166,7 @@ See [Reading and writing](reading-and-writing.md).
 Tables
 ------
 
-### Creating collections
+### Creating lists of tables
 
 ```python
 Tables(tables=None)
@@ -191,7 +191,7 @@ book = Tables([people, cities])
 | `len(book)`          | Number of tables.                                 |
 | `for t in book`      | Iterates over the tables.                         |
 
-Slicing returns a new `Tables` collection, so adding or removing tables
+Slicing returns a new `Tables` list, so adding or removing tables
 in it does not change the original.  The `Table` objects themselves are
 shared, not copied, just as when slicing a list.
 

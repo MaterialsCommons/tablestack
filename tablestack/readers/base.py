@@ -21,14 +21,14 @@ class BaseReader(ABC):
     @abstractmethod
     def read(self, path: Path, **kwargs: Any) -> Tables:
         """
-        Reads a file from disk into a Tables collection.
+        Reads a file from disk into a Tables list.
 
         Args:
             path (Path): The Path object pointing to the file to be read.
             **kwargs: Format-specific parameters (e.g., delimiter for CSV).
 
         Returns:
-            Tables: A collection representing the readd dataset(s).
+            Tables: A list of tables representing the read dataset(s).
         """
 
     def _validate_path(self, path: Path) -> None:
