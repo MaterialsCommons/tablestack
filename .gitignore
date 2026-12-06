@@ -1,0 +1,9 @@
+.venv/
+.vscode/
+__pycache__/
+*_cache/
+tests/output/
+output/
+conf/
+.*.json
+uv.lock

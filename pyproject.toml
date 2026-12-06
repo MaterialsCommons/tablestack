@@ -1,0 +1,60 @@
+[project]
+name = "tablestack"
+version = "0.1.0"
+description = "Abstraction for a stack of tables."
+readme = "README.md"
+authors = [
+    { name = "Michele Brigadoi", email = "michele.brigadoi@unibo.it" },
+    { name = "Jesper Friis", email = "jesper.friis@sintef.no" },
+]
+requires-python = ">=3.11"
+
+dependencies = []
+
+[project.optional-dependencies]
+excel = ["openpyxl"]
+testing = [
+    "tablestack[excel]",
+    "pytest==9.1.1",
+    "pytest-cov==7.1.0",
+]
+dev = [
+    "tablestack[testing]",
+    "pre-commit==4.6.2",
+    "ruff==0.17.3",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Explicitly tell Hatchling where your packages live
+[tool.hatch.build.targets.wheel]
+packages = [
+    "tablestack",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.ruff]
+line-length = 79
+
+[tool.ruff.lint]
+# E/F = standard syntax errors/style (defaults)
+# I = import sorting (isort replacement)
+# UP = modern Python syntax upgrades
+# B = common design flaws, code smells, and subtle bugs
+# SIM = simplification opportunities
+# S = security (bandit replacement)
+# T20 = debugging statement checks (debug-statements replacement)
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "T20"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "tablestack",
+]
